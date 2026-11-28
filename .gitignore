@@ -1,0 +1,17 @@
+target/
+roms/
+saves/
+tests-data/golden/
+s16.toml
+*.rom
+*.bin
+*.zip
+*.7z
+*.exe
+__pycache__/
+_to_delete/
+cfg/
+nvram/
+snap/
+!tests-data/ym2151/*.bin
+!ref/cps1/tests-data/ym2151/*.bin

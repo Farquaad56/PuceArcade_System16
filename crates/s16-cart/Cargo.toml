@@ -1,0 +1,13 @@
+[package]
+name = "s16-cart"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+s16-common = { path = "../s16-common" }
+toml = "0.8"
+zip = "2"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,12 @@
+[package]
+name = "cps-ym2151"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+cps-common = { path = "../cps-common" }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[features]
+serde = ["dep:serde"]

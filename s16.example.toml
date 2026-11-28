@@ -1,0 +1,12 @@
+# Copier en s16.toml (ignoré par git).
+[paths]
+roms_dir  = "H:/__Emulator__/PuceArcade_System16/roms"
+saves_dir = "saves"
+mame      = "X:/Mame_0287/mame.exe"
+
+[system]
+game = "shinobi"
+allow_bad_crc = false
+
+[dips]
+# shinobi = { dsw1 = 0xFF, dsw2 = 0xFC }

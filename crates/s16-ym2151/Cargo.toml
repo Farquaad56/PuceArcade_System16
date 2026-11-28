@@ -1,0 +1,13 @@
+[package]
+name = "s16-ym2151"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+s16-common = { path = "../s16-common" }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]

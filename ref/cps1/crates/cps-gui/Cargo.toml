@@ -1,0 +1,23 @@
+[package]
+name = "cps-gui"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "cps-gui"
+path = "src/main.rs"
+
+[dependencies]
+cps-common = { path = "../cps-common" }
+cps-cart = { path = "../cps-cart" }
+cps-core = { path = "../cps-core" }
+cps-gfx = { path = "../cps-gfx" }
+cps-bus = { path = "../cps-bus" }
+puce-m68k = { workspace = true }
+puce-z80 = { workspace = true }
+puce-jamma = { workspace = true }
+puce-jamma-gui = { workspace = true }

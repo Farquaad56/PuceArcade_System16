@@ -1,0 +1,22 @@
+[package]
+name = "s16-core"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+s16-common = { path = "../s16-common" }
+s16-cart = { path = "../s16-cart" }
+s16-gfx = { path = "../s16-gfx" }
+s16-ym2151 = { path = "../s16-ym2151" }
+s16-mcs48 = { path = "../s16-mcs48" }
+s16-upd7759 = { path = "../s16-upd7759" }
+s16-bus = { path = "../s16-bus" }
+puce-m68k = { workspace = true }
+puce-z80 = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+bincode = "1"
+
+[dev-dependencies]
+s16-testkit = { path = "../s16-testkit" }
+png = "0.18"

@@ -1,0 +1,15 @@
+[package]
+name = "s16-bus"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+s16-common = { path = "../s16-common" }
+s16-cart = { path = "../s16-cart" }
+s16-gfx = { path = "../s16-gfx" }
+s16-ym2151 = { path = "../s16-ym2151" }
+s16-mcs48 = { path = "../s16-mcs48" }
+s16-upd7759 = { path = "../s16-upd7759" }
+puce-z80 = { workspace = true }
+serde = { version = "1", features = ["derive"] }

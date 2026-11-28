@@ -1,0 +1,2 @@
+//! s16-ym2151 — voir docs/ARCHITECTURE.md et les cartes tasks/.
+#![forbid(unsafe_code)]

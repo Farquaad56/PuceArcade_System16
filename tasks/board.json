@@ -1,0 +1,638 @@
+[
+  {
+    "id": "T000",
+    "title": "T000 Workspace vérifié, gate, métriques",
+    "phase": "P0 Fondations",
+    "deps": [],
+    "file": "tasks/T000.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T001",
+    "title": "T001 Test de fumée puce-m68k et puce-z80",
+    "phase": "P0 Fondations",
+    "deps": [
+      "T000"
+    ],
+    "file": "tasks/T001.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T002",
+    "title": "T002 s16-testkit : comparaison aux captures MAME 320x224",
+    "phase": "P0 Fondations",
+    "deps": [
+      "T001"
+    ],
+    "file": "tasks/T002.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T003",
+    "title": "T003 s16-cart : erreurs et configuration s16.toml",
+    "phase": "P0 Fondations",
+    "deps": [
+      "T002"
+    ],
+    "file": "tasks/T003.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T100",
+    "title": "T100 s16-cart : sources zip / dossier / parent avec repli CRC",
+    "phase": "P1 ROMs",
+    "deps": [
+      "T003"
+    ],
+    "file": "tasks/T100.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T101",
+    "title": "T101 s16-cart : construction des régions",
+    "phase": "P1 ROMs",
+    "deps": [
+      "T100"
+    ],
+    "file": "tasks/T101.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T102",
+    "title": "T102 s16-cart : chargement d'un jeu, DIP, liste des jeux",
+    "phase": "P1 ROMs",
+    "deps": [
+      "T101"
+    ],
+    "file": "tasks/T102.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T200",
+    "title": "T200 s16-bus : PPI 8255 (mode 0 et mode 1 en sortie)",
+    "phase": "P2 Bus et son de base (16A)",
+    "deps": [
+      "T102"
+    ],
+    "file": "tasks/T200.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T201",
+    "title": "T201 s16-bus : carte mémoire 68000 16A (mémoires)",
+    "phase": "P2 Bus et son de base (16A)",
+    "deps": [
+      "T200"
+    ],
+    "file": "tasks/T201.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T202",
+    "title": "T202 s16-bus : E/S 68000 16A et effets vidéo du PPI",
+    "phase": "P2 Bus et son de base (16A)",
+    "deps": [
+      "T201"
+    ],
+    "file": "tasks/T202.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T203",
+    "title": "T203 s16-ym2151 : reprise du crate validé du CPS1",
+    "phase": "P2 Bus et son de base (16A)",
+    "deps": [
+      "T202"
+    ],
+    "file": "tasks/T203.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T204",
+    "title": "T204 s16-bus : serveur de broches Z80 générique",
+    "phase": "P2 Bus et son de base (16A)",
+    "deps": [
+      "T203"
+    ],
+    "file": "tasks/T204.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T205",
+    "title": "T205 s16-bus : carte son 16A (carte, latch, NMI, YM2151)",
+    "phase": "P2 Bus et son de base (16A)",
+    "deps": [
+      "T204"
+    ],
+    "file": "tasks/T205.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T300",
+    "title": "T300 s16-gfx : palette",
+    "phase": "P3 Vidéo 16A",
+    "deps": [
+      "T205"
+    ],
+    "file": "tasks/T300.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T301",
+    "title": "T301 s16-gfx : décodage des tuiles et des mots de tuile",
+    "phase": "P3 Vidéo 16A",
+    "deps": [
+      "T300"
+    ],
+    "file": "tasks/T301.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T302",
+    "title": "T302 s16-gfx : tampon de couche, priorités et couche texte",
+    "phase": "P3 Vidéo 16A",
+    "deps": [
+      "T301"
+    ],
+    "file": "tasks/T302.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T303",
+    "title": "T303 s16-gfx : plan 16A sans défilement par ligne (pages, plan virtuel)",
+    "phase": "P3 Vidéo 16A",
+    "deps": [
+      "T302"
+    ],
+    "file": "tasks/T303.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T304",
+    "title": "T304 s16-gfx : plan 16A, défilement par ligne et par colonne",
+    "phase": "P3 Vidéo 16A",
+    "deps": [
+      "T303"
+    ],
+    "file": "tasks/T304.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T305",
+    "title": "T305 s16-gfx : sprites 16A",
+    "phase": "P3 Vidéo 16A",
+    "deps": [
+      "T304"
+    ],
+    "file": "tasks/T305.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T306",
+    "title": "T306 s16-gfx : composition 16A et render_frame",
+    "phase": "P3 Vidéo 16A",
+    "deps": [
+      "T305"
+    ],
+    "file": "tasks/T306.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T400",
+    "title": "T400 s16-core : Machine 16A (construction, reset)",
+    "phase": "P4 Intégration 16A (image)",
+    "deps": [
+      "T306"
+    ],
+    "file": "tasks/T400.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T401",
+    "title": "T401 s16-core : hôte 68000 et ordonnanceur",
+    "phase": "P4 Intégration 16A (image)",
+    "deps": [
+      "T400"
+    ],
+    "file": "tasks/T401.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T402",
+    "title": "T402 s16-core : VBLANK, rendu et IRQ4",
+    "phase": "P4 Intégration 16A (image)",
+    "deps": [
+      "T401"
+    ],
+    "file": "tasks/T402.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T403",
+    "title": "T403 s16-core : API publique, audio par trame",
+    "phase": "P4 Intégration 16A (image)",
+    "deps": [
+      "T402"
+    ],
+    "file": "tasks/T403.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T404",
+    "title": "T404 Shinobi (16A) : démarrage et mode attract (golden MAME, image)",
+    "phase": "P4 Intégration 16A (image)",
+    "deps": [
+      "T403"
+    ],
+    "file": "tasks/T404.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T500",
+    "title": "T500 s16-mcs48 : état, mémoire, boucle d'instruction",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T404"
+    ],
+    "file": "tasks/T500.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T501",
+    "title": "T501 s16-mcs48 : arithmétique et logique",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T500"
+    ],
+    "file": "tasks/T501.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T502",
+    "title": "T502 s16-mcs48 : transferts et registres",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T501"
+    ],
+    "file": "tasks/T502.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T503",
+    "title": "T503 s16-mcs48 : sauts, appels, retours",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T502"
+    ],
+    "file": "tasks/T503.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T504",
+    "title": "T504 s16-mcs48 : ports, expandeur, timer, interruptions",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T503"
+    ],
+    "file": "tasks/T504.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T505",
+    "title": "T505 s16-mcs48 : expandeur de ports i8243",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T504"
+    ],
+    "file": "tasks/T505.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T506",
+    "title": "T506 s16-bus : câblage du uPD7751 (SampleChip16A)",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T505"
+    ],
+    "file": "tasks/T506.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T507",
+    "title": "T507 Shinobi avec samples : intégration audio",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T506"
+    ],
+    "file": "tasks/T507.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T508",
+    "title": "T508 s16-core : savestates",
+    "phase": "P5 uPD7751 (samples 16A)",
+    "deps": [
+      "T507"
+    ],
+    "file": "tasks/T508.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T600",
+    "title": "T600 s16-gui : dépendances JAMMA et entrées",
+    "phase": "P6 Frontal JAMMA",
+    "deps": [
+      "T508"
+    ],
+    "file": "tasks/T600.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T601",
+    "title": "T601 s16-gui : adaptateur S16Board",
+    "phase": "P6 Frontal JAMMA",
+    "deps": [
+      "T600"
+    ],
+    "file": "tasks/T601.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T602",
+    "title": "T602 s16-gui : DIP, savestates et driver (catalogue)",
+    "phase": "P6 Frontal JAMMA",
+    "deps": [
+      "T601"
+    ],
+    "file": "tasks/T602.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T603",
+    "title": "T603 s16-gui : point d'entrée et validation manuelle",
+    "phase": "P6 Frontal JAMMA",
+    "deps": [
+      "T602"
+    ],
+    "file": "tasks/T603.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T604",
+    "title": "T604 s16-gui : débogueur CPU (68000, Z80, mémoire)",
+    "phase": "P6 Frontal JAMMA",
+    "deps": [
+      "T603"
+    ],
+    "file": "tasks/T604.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T605",
+    "title": "T605 s16-gui : débogueur vidéo et son",
+    "phase": "P6 Frontal JAMMA",
+    "deps": [
+      "T604"
+    ],
+    "file": "tasks/T605.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T606",
+    "title": "T606 s16-gui : tests d'intégration par le contrat",
+    "phase": "P6 Frontal JAMMA",
+    "deps": [
+      "T605"
+    ],
+    "file": "tasks/T606.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T700",
+    "title": "T700 s16-bus : 315-5195, registres et redécoupage",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T606"
+    ],
+    "file": "tasks/T700.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T701",
+    "title": "T701 s16-bus : bus 68000 16B (dispatch par régions)",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T700"
+    ],
+    "file": "tasks/T701.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T702",
+    "title": "T702 s16-bus : E/S 16B et effets du mapper",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T701"
+    ],
+    "file": "tasks/T702.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T703",
+    "title": "T703 s16-gfx : plan 16B, latch et défilement global / par ligne",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T702"
+    ],
+    "file": "tasks/T703.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T704",
+    "title": "T704 s16-gfx : plan 16B, défilement par colonne",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T703"
+    ],
+    "file": "tasks/T704.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T705",
+    "title": "T705 s16-gfx : sprites 16B avec zoom",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T704"
+    ],
+    "file": "tasks/T705.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T706",
+    "title": "T706 s16-gfx : composition 16B",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T705"
+    ],
+    "file": "tasks/T706.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T707",
+    "title": "T707 s16-upd7759 : tables et décodage ADPCM",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T706"
+    ],
+    "file": "tasks/T707.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T708",
+    "title": "T708 s16-upd7759 : machine d'états",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T707"
+    ],
+    "file": "tasks/T708.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T709",
+    "title": "T709 s16-upd7759 : interface esclave (MD, RESET, port, DRQ, temps)",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T708"
+    ],
+    "file": "tasks/T709.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T710",
+    "title": "T710 s16-bus : carte son 16B",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T709"
+    ],
+    "file": "tasks/T710.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T711",
+    "title": "T711 s16-core : Machine 16B (variantes de carte)",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T710"
+    ],
+    "file": "tasks/T711.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T712",
+    "title": "T712 Shinobi System 16B (shinobi5, carte 171-5358) : golden",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T711"
+    ],
+    "file": "tasks/T712.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T713",
+    "title": "T713 Shinobi System 16B (shinobi6, carte 171-5521)",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T712"
+    ],
+    "file": "tasks/T713.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T714",
+    "title": "T714 Savestates 16B et catalogue frontal",
+    "phase": "P7 System 16B",
+    "deps": [
+      "T713"
+    ],
+    "file": "tasks/T714.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T800",
+    "title": "T800 Écran retourné (meuble cocktail)",
+    "phase": "P8 Finition",
+    "deps": [
+      "T714"
+    ],
+    "file": "tasks/T800.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  },
+  {
+    "id": "T801",
+    "title": "T801 Mesure de performances",
+    "phase": "P8 Finition",
+    "deps": [
+      "T800"
+    ],
+    "file": "tasks/T801.md",
+    "assignee": "rust-dev",
+    "status": "todo"
+  }
+]
