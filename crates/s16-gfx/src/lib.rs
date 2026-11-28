@@ -3,6 +3,7 @@
 
 pub mod mem;
 pub mod palette;
+pub mod tiles;
 
 #[cfg(test)]
 mod smoke {
