@@ -1,0 +1,108 @@
+//! Chargement d'un jeu complet à partir des ROMs et de la configuration.
+//! spec: T102 — construction du Game à partir des régions.
+
+use crate::config::Config;
+use crate::error::CartError;
+use crate::regions::build_region;
+use crate::romset::{find_set, RomSet};
+use crate::source::sources_for;
+use s16_common::Dips;
+
+/// Jeu chargé en mémoire avec toutes ses régions.
+pub struct Game {
+    pub set: &'static RomSet,
+    /// ROM programme 68000 (256 Ko pour Shinobi 16A).
+    pub maincpu: Vec<u8>,
+    /// Tuiles graphiques.
+    pub tiles: Vec<u8>,
+    /// Sprites (gros-boutiste selon spec 05).
+    pub sprites: Vec<u16>,
+    /// ROM programme Z80 (son).
+    pub soundcpu: Vec<u8>,
+    /// Programme uPD7751 (échantillons, 16A uniquement).
+    pub upd7751: Vec<u8>,
+    /// Données uPD7751.
+    pub upd7751data: Vec<u8>,
+    /// Réglages DIP chargés de la configuration.
+    pub dips: Dips,
+}
+
+/// Liste des jeux pris en charge (Shinobi et ses variantes).
+pub fn supported_games() -> &'static [&'static str] {
+    &["shinobi", "shinobi1d", "shinobi5", "shinobi2d", "shinobi6"]
+}
+
+/// Charge un jeu complet à partir de la configuration et du nom.
+pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
+    let set = find_set(name).ok_or_else(|| CartError::UnknownGame(name.to_string()))?;
+
+    // Sources de fichiers (dossier ou zip avec repli CRC+taille).
+    let src = sources_for(cfg, set);
+
+    // Construire chaque région.
+    let maincpu_region = set
+        .region("maincpu")
+        .ok_or_else(|| CartError::Config(format!("{}: région maincpu manquante", name)))?;
+    let maincpu = build_region(name, maincpu_region, &src, cfg.allow_bad_crc)?;
+
+    let tiles_region = set
+        .region("tiles")
+        .ok_or_else(|| CartError::Config(format!("{}: région tiles manquante", name)))?;
+    let tiles = build_region(name, tiles_region, &src, cfg.allow_bad_crc)?;
+
+    // Sprites : charger comme octets puis convertir en u16 gros-boutiste.
+    let sprites_region = set
+        .region("sprites")
+        .ok_or_else(|| CartError::Config(format!("{}: région sprites manquante", name)))?;
+    let sprites_bytes = build_region(name, sprites_region, &src, cfg.allow_bad_crc)?;
+    let mut sprites = Vec::with_capacity(sprites_bytes.len() / 2);
+    for chunk in sprites_bytes.chunks(2) {
+        if chunk.len() == 2 {
+            sprites.push(u16::from_be_bytes([chunk[0], chunk[1]]));
+        }
+    }
+
+    let soundcpu_region = set
+        .region("soundcpu")
+        .ok_or_else(|| CartError::Config(format!("{}: région soundcpu manquante", name)))?;
+    let soundcpu = build_region(name, soundcpu_region, &src, cfg.allow_bad_crc)?;
+
+    // uPD7751 : optionnel (présent sur 16A).
+    let upd7751 = if set.has_upd7751 {
+        let region = set
+            .region("upd7751")
+            .ok_or_else(|| CartError::Config(format!("{}: région upd7751 manquante", name)))?;
+        build_region(name, region, &src, cfg.allow_bad_crc)?
+    } else {
+        Vec::new()
+    };
+
+    let upd7751data = if set.has_upd7751 {
+        let region = set
+            .region("upd7751data")
+            .ok_or_else(|| CartError::Config(format!("{}: région upd7751data manquante", name)))?;
+        build_region(name, region, &src, cfg.allow_bad_crc)?
+    } else {
+        Vec::new()
+    };
+
+    // DIPs : configuration prioritaire, sinon défaut MAME (dsw1=0xFF, dsw2=0xFC).
+    let dips = match cfg.dips.get(name) {
+        Some(d) => *d,
+        None => Dips {
+            dsw1: 0xFF,
+            dsw2: 0xFC,
+        },
+    };
+
+    Ok(Game {
+        set,
+        maincpu,
+        tiles,
+        sprites,
+        soundcpu,
+        upd7751,
+        upd7751data,
+        dips,
+    })
+}
