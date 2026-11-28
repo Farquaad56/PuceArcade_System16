@@ -8,3 +8,4 @@ P0 Fondations. Prochaine carte : T000.
 - (T000, rust-dev, 2026-11-28) dépôt git initialisé avec remote origin ; gate OK (fmt, clippy, tests) ; smoke tests dans les 7 crates vides ;
   tools/check_metrics.ps1 copié et testé (détection de régression vérifiée). Prochaine carte : T001.
 - (T001, rust-dev, 2026-11-28) test de fumée CPU copié depuis CPS1 vers s16-core ; les 3 tests passent sans retouche (m68k reset/move/stop, m68k wait states, z80 step API). Prochaine carte : T002.
+- (T002, rust-dev, 2026-11-28) s16-testkit golden.rs copié depuis CPS1 avec adaptation dimensions 320x224 ; 7 tests passent (load_png, diff_frame identique/1 pixel/taille incorrecte, write_diff_ppm, golden_dir). Gate OK. Prochaine carte : T003.
