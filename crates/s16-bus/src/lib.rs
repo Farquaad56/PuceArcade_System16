@@ -2,6 +2,8 @@
 #![forbid(unsafe_code)]
 
 pub mod i8255;
+pub mod mainbus;
+pub mod map16a;
 
 #[cfg(test)]
 mod smoke {
