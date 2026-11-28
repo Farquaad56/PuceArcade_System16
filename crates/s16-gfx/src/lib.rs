@@ -5,7 +5,9 @@ pub mod layer;
 pub mod mem;
 pub mod palette;
 pub mod text;
+pub mod tilemap16a;
 pub mod tiles;
+pub mod virtual_map;
 
 #[cfg(test)]
 mod smoke {
