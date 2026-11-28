@@ -63,9 +63,9 @@ mod tests {
     /// Tuile pleine pen 1 (tous les bits à 1 dans le premier tier).
     fn full_tile_pen1() -> Vec<u8> {
         let mut tiles = vec![0u8; 48]; // 2 tuiles par tiers de 16
-        // Tier 0 : tous les bits à 1 pour pen=1 partout (tuile code=1)
-        for i in 8..16 {
-            tiles[i] = 0xFF;
+                                       // Tier 0 : tous les bits à 1 pour pen=1 partout (tuile code=1)
+        for b in tiles.iter_mut().take(16).skip(8) {
+            *b = 0xFF;
         }
         // Tuile code=0 reste transparente (pen=0)
         tiles
@@ -81,7 +81,11 @@ mod tests {
         textram[24] = word; // colonne 24, ligne 0
 
         let tiles = full_tile_pen1();
-        let pass = Pass { cat: 0, opaque: false, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
 
         draw_text(&mut c, &textram, &tiles, text16a, pass);
 
@@ -98,7 +102,11 @@ mod tests {
         textram[23] = word; // colonne 23 -> hors écran à gauche
 
         let tiles = full_tile_pen1();
-        let pass = Pass { cat: 0, opaque: false, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
 
         draw_text(&mut c, &textram, &tiles, text16a, pass);
 
@@ -114,7 +122,11 @@ mod tests {
         textram[63] = word; // colonne 63 -> pixels x=312..319
 
         let tiles = full_tile_pen1();
-        let pass = Pass { cat: 0, opaque: false, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
 
         draw_text(&mut c, &textram, &tiles, text16a, pass);
 
@@ -133,7 +145,11 @@ mod tests {
         let word = 1u16 | (2 << 8);
         textram[24] = word;
 
-        let pass = Pass { cat: 0, opaque: false, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
         draw_text(&mut c, &textram, &tiles, text16a, pass);
 
         // Pen 0 transparent : pixel inchangé (reste 0)
@@ -149,7 +165,11 @@ mod tests {
         let word = 1u16 | (2 << 8);
         textram[24] = word;
 
-        let pass = Pass { cat: 0, opaque: true, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: true,
+            mark: 4,
+        };
         draw_text(&mut c, &textram, &tiles, text16a, pass);
 
         // Pen 0 opaque : pix = color*8 + 0 = 16

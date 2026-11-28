@@ -27,6 +27,12 @@ impl Canvas {
     }
 }
 
+impl Default for Canvas {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Paramètres d'un passage de rendu.
 pub struct Pass {
     pub cat: u8,
@@ -70,7 +76,11 @@ mod tests {
     fn plot_basic() {
         let mut c = Canvas::new();
         let info = make_info(0, 2, 0);
-        let pass = Pass { cat: 0, opaque: false, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
         plot(&mut c, 0, 0, &info, 1, &pass);
         assert_eq!(c.pix[0], 17); // color*8 + pen = 2*8+1
         assert_eq!(c.pri[0], 4);
@@ -80,7 +90,11 @@ mod tests {
     fn plot_wrong_cat_ignored() {
         let mut c = Canvas::new();
         let info = make_info(0, 2, 1);
-        let pass = Pass { cat: 0, opaque: false, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
         plot(&mut c, 0, 0, &info, 1, &pass);
         assert_eq!(c.pix[0], 0);
     }
@@ -89,7 +103,11 @@ mod tests {
     fn plot_transparent_pen0() {
         let mut c = Canvas::new();
         let info = make_info(0, 2, 0);
-        let pass = Pass { cat: 0, opaque: false, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
         plot(&mut c, 0, 0, &info, 0, &pass);
         assert_eq!(c.pix[0], 0); // unchanged
     }
@@ -98,7 +116,11 @@ mod tests {
     fn plot_opaque_pen0() {
         let mut c = Canvas::new();
         let info = make_info(0, 2, 0);
-        let pass = Pass { cat: 0, opaque: true, mark: 4 };
+        let pass = Pass {
+            cat: 0,
+            opaque: true,
+            mark: 4,
+        };
         plot(&mut c, 0, 0, &info, 0, &pass);
         assert_eq!(c.pix[0], 16); // color*8 + 0
     }
@@ -107,8 +129,16 @@ mod tests {
     fn plot_priority_or() {
         let mut c = Canvas::new();
         let info = make_info(0, 2, 0);
-        let pass1 = Pass { cat: 0, opaque: false, mark: 4 };
-        let pass2 = Pass { cat: 0, opaque: false, mark: 8 };
+        let pass1 = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 4,
+        };
+        let pass2 = Pass {
+            cat: 0,
+            opaque: false,
+            mark: 8,
+        };
         plot(&mut c, 0, 0, &info, 1, &pass1);
         plot(&mut c, 0, 0, &info, 1, &pass2);
         assert_eq!(c.pri[0], 12); // 4 | 8
