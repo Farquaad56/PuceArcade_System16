@@ -7,3 +7,4 @@ P0 Fondations. Prochaine carte : T000.
   tools/gen_romsets.py, tools/check_roms.py, tools/mame_golden.ps1 ; cartes tasks/.
 - (T000, rust-dev, 2026-11-28) dépôt git initialisé avec remote origin ; gate OK (fmt, clippy, tests) ; smoke tests dans les 7 crates vides ;
   tools/check_metrics.ps1 copié et testé (détection de régression vérifiée). Prochaine carte : T001.
+- (T001, rust-dev, 2026-11-28) test de fumée CPU copié depuis CPS1 vers s16-core ; les 3 tests passent sans retouche (m68k reset/move/stop, m68k wait states, z80 step API). Prochaine carte : T002.
