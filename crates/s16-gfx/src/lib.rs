@@ -4,6 +4,7 @@
 pub mod layer;
 pub mod mem;
 pub mod palette;
+pub mod text;
 pub mod tiles;
 
 #[cfg(test)]
