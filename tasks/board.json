@@ -149,7 +149,7 @@
     ],
     "file": "tasks/T300.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T301",
@@ -160,7 +160,7 @@
     ],
     "file": "tasks/T301.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T302",
