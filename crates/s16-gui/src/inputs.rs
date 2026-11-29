@@ -52,7 +52,7 @@ mod tests {
         j.players[0].buttons[0] = true;
         j.players[0].left = true;
         let s = to_s16_inputs(&j);
-        assert_eq!((s.p1, s.p2, s.service), (0xFF & !0x02 & !0x80, 0xFF, 0xFF));
+        assert_eq!((s.p1, s.p2, s.service), (!0x02 & !0x80, 0xFF, 0xFF));
     }
 
     #[test]
@@ -64,10 +64,12 @@ mod tests {
         j.players[1].buttons = [false, true, true, true, true, true];
         assert_eq!(to_s16_inputs(&j).p2, !(0x01 | 0x04 | 0x10 | 0x20 | 0x40));
 
-        let mut j = JammaInputs::default();
-        j.coins = [true, true, true, true];
-        j.test = true;
-        j.service = true;
+        let mut j = JammaInputs {
+            coins: [true; 4],
+            test: true,
+            service: true,
+            ..Default::default()
+        };
         j.players[0].start = true;
         j.players[1].start = true;
         j.players[2].start = true;

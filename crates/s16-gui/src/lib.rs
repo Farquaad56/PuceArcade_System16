@@ -2,4 +2,8 @@
 #![forbid(unsafe_code)]
 
 pub mod board;
+pub mod driver;
 pub mod inputs;
+
+pub use board::S16Board;
+pub use driver::S16Driver;
