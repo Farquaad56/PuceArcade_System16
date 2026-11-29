@@ -6,6 +6,7 @@ pub mod mem;
 pub mod palette;
 pub mod render;
 pub mod sprites16a;
+pub mod sprites16b;
 pub mod text;
 pub mod tilemap16a;
 pub mod tilemap16b;
