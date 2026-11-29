@@ -5,10 +5,9 @@ use std::sync::OnceLock;
 
 use puce_jamma::board::JammaBoard;
 use puce_jamma::driver::{BoardDriver, GameEntry, GameKind};
+use s16_cart::catalog::{catalog, rom_present, CatalogGame};
 use s16_cart::config::Config;
 use s16_cart::game::{load_game, supported_games};
-use s16_cart::romset::find_set;
-use s16_common::Board;
 
 use crate::board::S16Board;
 
@@ -27,24 +26,43 @@ impl S16Driver {
         }
     }
 
-    /// Un jeu est disponible quand toutes ses ROM sont trouvées et passent le CRC.
-    fn entry(&self, name: &str) -> Option<GameEntry> {
-        let set = find_set(name)?;
-        let parent = set.parent.unwrap_or_default();
-        Some(GameEntry {
-            name: set.name.into(),
-            title: set.title.into(),
+    /// Jeu jouable : disponible quand toutes ses ROM sont trouvées et passent le CRC.
+    /// Autre jeu : disponible quand son archive est là (« non pris en charge » dans la liste).
+    fn entry(&self, game: &CatalogGame) -> GameEntry {
+        let supported = supported_games().contains(&game.name);
+        let parent = game.parent.unwrap_or_default();
+        let available = if supported {
+            load_game(&self.cfg, game.name).is_ok()
+        } else {
+            rom_present(&self.cfg, game.name)
+        };
+        GameEntry {
+            name: game.name.into(),
+            title: game.title.into(),
             parent: parent.into(),
-            available: load_game(&self.cfg, name).is_ok(),
-            supported: true,
-            kind: GameKind::from_mame(parent, "Sega", set.title),
-            system: match set.board {
-                Board::System16A => "System 16A",
-                Board::System16B => "System 16B",
-            }
-            .into(),
-        })
+            available,
+            supported,
+            kind: GameKind::from_mame(parent, game.maker, game.title),
+            system: game.system.label().into(),
+        }
     }
+}
+
+/// Ordre d'affichage : les jeux jouables dans l'ordre de `supported_games()` (Shinobi en
+/// tête), puis les autres par famille, le parent avant ses clones.
+fn ordered_catalog() -> Vec<&'static CatalogGame> {
+    let supported = supported_games();
+    let mut games: Vec<&CatalogGame> = catalog().iter().collect();
+    games.sort_by_key(|g| {
+        let rank = supported.iter().position(|n| *n == g.name);
+        (
+            rank.unwrap_or(supported.len()),
+            g.parent.unwrap_or(g.name),
+            g.parent.is_some(),
+            g.name,
+        )
+    });
+    games
 }
 
 impl BoardDriver for S16Driver {
@@ -52,15 +70,10 @@ impl BoardDriver for S16Driver {
         "Sega System 16"
     }
 
-    /// Les jeux de `supported_games()`, Shinobi en tête.
+    /// Tous les jeux des pilotes System 16A et 16B, les jouables en tête.
     fn games(&self) -> Vec<GameEntry> {
         self.catalogue
-            .get_or_init(|| {
-                supported_games()
-                    .iter()
-                    .filter_map(|n| self.entry(n))
-                    .collect()
-            })
+            .get_or_init(|| ordered_catalog().iter().map(|g| self.entry(g)).collect())
             .clone()
     }
 
@@ -106,19 +119,40 @@ mod tests {
     fn shinobi_comes_first() {
         let (d, dir) = driver("cat");
         let g = d.games();
-        assert_eq!(g[0].name, "shinobi");
-        assert_eq!(g.len(), supported_games().len());
+        let head: Vec<&str> = g.iter().take(5).map(|e| e.name.as_str()).collect();
+        assert_eq!(head, supported_games());
+        assert_eq!(g.len(), 184);
         assert!(g.iter().all(|e| !e.available));
-        let b: Vec<&str> = g
-            .iter()
-            .filter(|e| e.system == "System 16B")
-            .map(|e| e.name.as_str())
-            .collect();
-        assert_eq!(b, ["shinobi5", "shinobi2d", "shinobi6"]);
-        assert!(g.iter().all(|e| e.supported));
+        assert_eq!(g.iter().filter(|e| e.supported).count(), 5);
         assert_eq!(g[0].kind, GameKind::Original);
         assert_eq!(d.default_game().as_deref(), Some("shinobi"));
         assert_eq!(d.saves_dir(), dir.join("saves"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn systems_are_told_apart_and_clones_follow_their_parent() {
+        let (d, dir) = driver("sys");
+        let g = d.games();
+        let count = |s: &str| g.iter().filter(|e| e.system == s).count();
+        let counts = ["System 16A", "System 16B", "System 16C"].map(count);
+        assert_eq!(counts, [41, 141, 2]);
+        let at = |n: &str| g.iter().position(|e| e.name == n).unwrap();
+        assert_eq!(at("goldnaxe1"), at("goldnaxe") + 1);
+        assert_eq!(g[at("goldnaxe1")].parent, "goldnaxe");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_present_but_unsupported_game_is_listed_and_not_loadable() {
+        let (d, dir) = driver("uns");
+        std::fs::write(dir.join("goldnaxe.zip"), b"x").unwrap();
+        let g = d.games();
+        let axe = g.iter().find(|e| e.name == "goldnaxe").unwrap();
+        assert!(axe.available && !axe.supported);
+        assert_eq!(g.iter().filter(|e| e.available).count(), 1);
+        let err = d.load("goldnaxe").err().unwrap();
+        assert!(err.contains("non pris en charge"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

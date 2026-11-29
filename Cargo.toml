@@ -17,9 +17,9 @@ members = [
 # CPU : crates de l'utilisateur, épinglées par révision (mêmes révisions que PuceArcade CPS1)
 puce-m68k = { git = "https://github.com/Farquaad56/CPU-Motorola_68K_Crates_Rust", package = "puce-m68k", rev = "823d9a5ed4f1e5bfd69dc5ee2dbcf6d6154f4bd9" }
 puce-z80  = { git = "https://github.com/Farquaad56/CPU-Zilog-Z80_Crates_Rust", package = "puce-z80", rev = "77cf591d28e69a690b2d3dc31edf3b0633e0eb83", features = ["serde"] }
-# Frontal JAMMA (PuceArcade_JammaGui_Crates v0.9.0) — utilisé par s16-gui seulement (carte T600)
-puce-jamma     = { git = "https://github.com/Farquaad56/PuceArcade_JammaGui_Crates", package = "puce-jamma", rev = "89308786a80471842d6a98039592794c0350a0c6" }
-puce-jamma-gui = { git = "https://github.com/Farquaad56/PuceArcade_JammaGui_Crates", package = "puce-jamma-gui", rev = "89308786a80471842d6a98039592794c0350a0c6" }
+# Frontal JAMMA (PuceArcade_JammaGui_Crates v0.9.1) — utilisé par s16-gui seulement (carte T600)
+puce-jamma     = { git = "https://github.com/Farquaad56/PuceArcade_JammaGui_Crates", package = "puce-jamma", rev = "ebfd7825ad57095cb72ae21b2ee5b2dd68418c8d" }
+puce-jamma-gui = { git = "https://github.com/Farquaad56/PuceArcade_JammaGui_Crates", package = "puce-jamma-gui", rev = "ebfd7825ad57095cb72ae21b2ee5b2dd68418c8d" }
 
 [workspace.package]
 edition = "2021"

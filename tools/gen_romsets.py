@@ -72,12 +72,43 @@ def generate():
     out += ["];", ""]
     return "\n".join(out)
 
+CATALOG_FILES = (("segas16a.cpp", "S16A"), ("segas16b.cpp", "S16B"))
+STR = r'"((?:[^"\\]|\\.)*)"'
+GAME_LINE = re.compile(r"^GAME\(\s*[\d?]+\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,[^\"]*" + STR + r"\s*,\s*" + STR, re.M)
+
+def generate_catalog():
+    """Toutes les lignes GAME des deux pilotes (jeux jouables ou non)."""
+    out = ["// FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.",
+           "// Source : ref/mame-sega/segas16a.cpp et segas16b.cpp (MAME 0.287, BSD-3-Clause).",
+           "use crate::catalog::{CatalogGame, CatalogSystem};", "",
+           "pub static GAMES: &[CatalogGame] = &["]
+    for file, system in CATALOG_FILES:
+        src = (ROOT / "ref/mame-sega" / file).read_text(encoding="utf-8")
+        found = GAME_LINE.findall(src)
+        expected = len(re.findall(r"^GAME\(", src, re.M))
+        if len(found) != expected:
+            sys.exit(f"{file} : {len(found)} lignes GAME lues sur {expected}")
+        for name, parent, machine, maker, title in found:
+            sys16 = "S16C" if machine.startswith("system16c") else system
+            par = "None" if parent == "0" else f'Some("{parent}")'
+            out.append(f'    CatalogGame {{ name: "{name}", parent: {par}, title: "{title}", maker: "{maker}", system: CatalogSystem::{sys16} }},')
+    out += ["];", ""]
+    return "\n".join(out)
+
+def check(target, text):
+    # rustfmt peut reformater : comparaison sans espaces ni virgules finales
+    norm = lambda s: re.sub(r",(?=[\}\]\)])", "", re.sub(r"\s+", "", s))
+    return target.exists() and norm(target.read_text(encoding="utf-8")) == norm(text)
+
 if __name__ == "__main__":
     target = ROOT / "crates/s16-cart/src/romsets_data.rs"
+    catalog_target = ROOT / "crates/s16-cart/src/catalog_data.rs"
     text = generate()
+    catalog_text = generate_catalog()
     if "--check" in sys.argv:
-        # rustfmt peut reformater : comparaison sans espaces ni virgules finales
-        norm = lambda s: re.sub(r",(?=[\}\]\)])", "", re.sub(r"\s+", "", s))
-        sys.exit(0 if target.exists() and norm(target.read_text(encoding="utf-8")) == norm(text) else "romsets_data.rs périmé")
-    target.write_text(text, encoding="utf-8", newline="\n")
-    print("écrit", target)
+        if not check(target, text):
+            sys.exit("romsets_data.rs périmé")
+        sys.exit(0 if check(catalog_target, catalog_text) else "catalog_data.rs périmé")
+    for path, content in ((target, text), (catalog_target, catalog_text)):
+        path.write_text(content, encoding="utf-8", newline="\n")
+        print("écrit", path)

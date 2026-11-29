@@ -2,6 +2,11 @@
 Émulateur Sega System 16A / 16B en Rust. Priorité : **Shinobi**. Référence : MAME 0.287.
 CPU : [puce-m68k](https://github.com/Farquaad56/CPU-Motorola_68K_Crates_Rust), [puce-z80](https://github.com/Farquaad56/CPU-Zilog-Z80_Crates_Rust) ;
 frontal : [PuceArcade_JammaGui_Crates](https://github.com/Farquaad56/PuceArcade_JammaGui_Crates). Aucune ROM n'est fournie.
+## Jeux
+La fenêtre « Jeux » liste les 184 jeux System 16 de MAME, étiquetés System 16A, 16B ou 16C, avec un filtre par système.
+**Jouables** : `shinobi`, `shinobi1d`, `shinobi5` (Shinobi), `shinobi2d`, `shinobi6`. Les autres sont affichés « non pris en charge »
+(matériel, protection ou vérification pas encore faits).
+
 ## Démarrer
 1. Copier les ROMs : `powershell scripts/copy_roms.ps1` (voir docs/ROMS.md) puis `python tools/check_roms.py`.
 2. `Copy-Item s16.example.toml s16.toml`

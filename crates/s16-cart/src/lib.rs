@@ -1,6 +1,9 @@
 //! s16-cart : romsets, sources de fichiers, régions, configuration.
 #![forbid(unsafe_code)]
 
+pub mod catalog;
+#[rustfmt::skip]
+pub mod catalog_data;
 pub mod config;
 pub mod dips;
 pub mod error;
