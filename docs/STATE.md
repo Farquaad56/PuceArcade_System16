@@ -1,7 +1,11 @@
 # STATE — journal de passation (garder < 150 lignes ; au-delà, résumer les entrées anciennes)
 ## Phase courante
-P6 Interface. Prochaine carte : T600.
+P7 System 16B. Prochaine carte : T700.
 ## Fait
+- (T600-T606, Claude, 2026-11-29) s16-gui complet sur puce-jamma-gui : entrées, S16Board, S16Driver, main, débogueur CPU et vidéo,
+  test du contrat avec les ROMs (900 trames : images et son identiques à Machine). Fenêtre vérifiée sous écran virtuel (Linux).
+  VideoCtl.layer_mask est hors savestate. Monnayeurs DSW1 complétés d'après MAME. Les jeux 16B restent « non pris en charge ».
+  RESTE : la liste de contrôle manuelle de docs/TESTING.md (utilisateur). Prochaine carte : T700.
 - (T508, Claude, 2026-11-29) s16-core state.rs : format S16S v1 (bincode borné, octets en trop refusés), validation avant application ;
   reprise vérifiée sur shinobi (image, audio, état identiques sur 300 trames). SUITE : T600.
 - (correctif T205/T402, Claude, 2026-11-29) sprites 16A : vblank.rs passait des banques TOUTES À 0 (« identité » dans le commentaire),
