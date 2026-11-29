@@ -1,0 +1,230 @@
+//! `S16Board` : la machine System 16 derrière le connecteur JAMMA (puce-jamma).
+//! T601 (BoardInfo, trame, vidéo, son, entrées) ; T602 (DIP, savestates).
+
+use puce_jamma::audio::AudioInfo;
+use puce_jamma::board::{BoardInfo, JammaBoard};
+use puce_jamma::dips::{DipBank, DipSetting, DipSwitch};
+use puce_jamma::inputs::JammaInputs;
+use puce_jamma::video::{Rotation, VideoInfo, VideoOut};
+use s16_cart::game::Game;
+use s16_cart::romset::RomSet;
+use s16_common::video::{HEIGHT, WIDTH};
+use s16_common::Dips;
+use s16_core::machine::Machine;
+
+use crate::inputs::to_s16_inputs;
+
+pub struct S16Board {
+    pub machine: Machine,
+    info: BoardInfo,
+}
+
+/// Les deux bancs de DIP : 0 = DSW1 (monnayeurs), 1 = DSW2 (jeu).
+fn dip_switches(dips: Dips) -> Vec<DipSwitch> {
+    let banks = [
+        (0, dips.dsw1, s16_cart::dips::shinobi_dsw1()),
+        (1, dips.dsw2, s16_cart::dips::shinobi_dsw2()),
+    ];
+    banks
+        .iter()
+        .flat_map(|&(bank, value, list)| {
+            list.iter().map(move |sw| DipSwitch {
+                bank,
+                mask: sw.mask,
+                label: sw.name.into(),
+                default: value & sw.mask,
+                settings: sw
+                    .options
+                    .iter()
+                    .map(|&(value, label)| DipSetting {
+                        label: label.into(),
+                        value,
+                    })
+                    .collect(),
+            })
+        })
+        .collect()
+}
+
+/// Description du jeu pour le frontal.
+pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
+    BoardInfo {
+        system: "Sega System 16".into(),
+        name: set.name.into(),
+        title: set.title.into(),
+        players: 2,
+        buttons: 3,
+        video: VideoInfo {
+            width: WIDTH as u32,
+            height: HEIGHT as u32,
+            refresh_hz: s16_core::FRAME_HZ,
+            aspect: (4, 3),
+            rotation: Rotation::Rot0,
+        },
+        audio: AudioInfo {
+            sample_rate: f64::from(s16_core::AUDIO_HZ),
+            channels: 1,
+        },
+        dip_banks: [("DSW1", dips.dsw1), ("DSW2", dips.dsw2)]
+            .iter()
+            .map(|&(name, default)| DipBank {
+                name: name.into(),
+                default,
+            })
+            .collect(),
+        dips: dip_switches(dips),
+        has_analog: false,
+    }
+}
+
+impl S16Board {
+    pub fn new(game: Game) -> S16Board {
+        let info = board_info(game.set, game.dips);
+        S16Board {
+            machine: Machine::new(game),
+            info,
+        }
+    }
+}
+
+impl JammaBoard for S16Board {
+    fn info(&self) -> &BoardInfo {
+        &self.info
+    }
+
+    /// Reset de la machine ; les DIP en cours sont conservés.
+    fn reset(&mut self) {
+        self.machine.reset();
+    }
+
+    fn run_frame(&mut self) {
+        self.machine.run_frame();
+    }
+
+    fn frame_count(&self) -> u64 {
+        self.machine.frame_count()
+    }
+
+    fn video(&self) -> VideoOut<'_> {
+        VideoOut {
+            info: self.info.video,
+            pixels: &self.machine.framebuffer().pixels,
+        }
+    }
+
+    /// Haut-parleur mono : la voie gauche du mélange (les deux sont identiques).
+    fn take_audio(&mut self, out: &mut Vec<f32>) {
+        out.extend(self.machine.take_audio().iter().map(|s| s[0]));
+    }
+
+    fn set_inputs(&mut self, inputs: &JammaInputs) {
+        self.machine.set_inputs(to_s16_inputs(inputs));
+    }
+
+    fn dips(&self) -> Vec<u8> {
+        let d = self.machine.bus.dips;
+        vec![d.dsw1, d.dsw2]
+    }
+
+    fn set_dips(&mut self, banks: &[u8]) {
+        if let [dsw1, dsw2] = *banks {
+            self.machine.set_dips(Dips { dsw1, dsw2 });
+        }
+    }
+
+    /// Vide en cas d'échec de la sérialisation : le chargement le refusera.
+    fn save_state(&mut self) -> Vec<u8> {
+        self.machine.save_state().unwrap_or_default()
+    }
+
+    fn load_state(&mut self, data: &[u8]) -> Result<(), String> {
+        self.machine.load_state(data)
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use s16_core::testutil::synthetic_game;
+
+    /// BRA.S sur elle-même.
+    pub(crate) fn synthetic_board() -> S16Board {
+        S16Board::new(synthetic_game(&[0x60, 0xFE]))
+    }
+
+    #[test]
+    fn board_info_of_shinobi() {
+        let b = synthetic_board();
+        let i = b.info();
+        assert_eq!(
+            i.video,
+            VideoInfo {
+                width: 320,
+                height: 224,
+                refresh_hz: 60.0,
+                aspect: (4, 3),
+                rotation: Rotation::Rot0
+            }
+        );
+        assert_eq!((i.name.as_str(), i.players, i.buttons), ("shinobi", 2, 3));
+        assert_eq!((i.audio.sample_rate, i.audio.channels), (62_500.0, 1));
+        assert_eq!((i.dip_banks.len(), i.dips.len()), (2, 8));
+        assert!(i.dips.iter().all(|d| d.bank < 2 && !d.settings.is_empty()));
+        // le réglage par défaut de chaque switch fait partie de ses choix
+        assert!(i
+            .dips
+            .iter()
+            .all(|d| d.settings.iter().any(|s| s.value == d.default)));
+    }
+
+    #[test]
+    fn one_frame_gives_picture_and_audio() {
+        let mut b = synthetic_board();
+        b.run_frame();
+        let mut a = Vec::new();
+        b.take_audio(&mut a);
+        // 62 500 Hz / 60 Hz = 1041,7 échantillons
+        assert!((1041..=1042).contains(&a.len()), "{}", a.len());
+        assert_eq!(b.frame_count(), 1);
+        assert_eq!(b.video().pixels.len(), 320 * 224);
+    }
+
+    #[test]
+    fn inputs_reach_the_bus() {
+        let mut b = synthetic_board();
+        let mut j = JammaInputs::default();
+        j.coins[0] = true;
+        b.set_inputs(&j);
+        assert_eq!(b.machine.bus.inputs.service, 0xFE);
+    }
+
+    #[test]
+    fn dips_round_trip_and_survive_reset() {
+        let mut b = synthetic_board();
+        assert_eq!(b.dips(), vec![0xFF, 0xFC]);
+        b.set_dips(&[0x00, 0x7C]);
+        b.set_dips(&[1]);
+        assert_eq!(b.dips(), vec![0x00, 0x7C], "taille incorrecte ignorée");
+        b.reset();
+        assert_eq!(b.dips(), vec![0x00, 0x7C]);
+    }
+
+    #[test]
+    fn savestate_through_the_board() {
+        let mut b = synthetic_board();
+        b.run_frame();
+        let s = b.save_state();
+        assert!(!s.is_empty());
+        for _ in 0..10 {
+            b.run_frame();
+        }
+        let image = b.machine.framebuffer().clone();
+        b.load_state(&s).unwrap();
+        assert_eq!(b.frame_count(), 1);
+        for _ in 0..10 {
+            b.run_frame();
+        }
+        assert_eq!(b.machine.framebuffer(), &image);
+        assert!(b.load_state(b"bad").is_err());
+    }
+}
