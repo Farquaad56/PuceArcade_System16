@@ -2,6 +2,9 @@
 ## Phase courante
 P4 Intégration 16A. Prochaine carte : T402.
 ## Fait
+- (correctif T205/T402, Claude, 2026-11-29) sprites 16A : vblank.rs passait des banques TOUTES À 0 (« identité » dans le commentaire),
+  les ennemis des banques 1-7 étaient illisibles. draw_sprites_16a réécrit d'après MAME (adresses en wrapping, limite de largeur).
+  Shinobi vérifié à l'œil avec les ROMs : attract, MISSION 1, niveau 1 jouable. PAS de comparaison avec des captures MAME.
 - (T507, Claude, 2026-11-29) Upd7751 branché dans Machine ; dump_audio (WAV) ; tests/shinobi_audio.rs (3000 trames, pièce 600,
   START 700 : crête 0,44, DAC actif, déterministe). PIÈGE : le son était totalement muet à cause du PPI (carte T400 / spec 01
   incomplète) : Shinobi utilise le MODE 2 (contrôle 0xC0), la NMI du Z80 restait bloquée. SUITE : comparer à l'oreille avec MAME
