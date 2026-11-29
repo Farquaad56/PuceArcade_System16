@@ -50,7 +50,7 @@ pub fn draw_sprites_16a(buf: &mut [u16], spriteram: &[u16], rom: &[u16], banks: 
     if numbanks == 0 {
         return;
     }
-    for data in spriteram.chunks_exact(8) {
+    for data in spriteram.as_chunks::<8>().0 {
         let bottom = i32::from(data[0] >> 8);
         if bottom > 0xf0 {
             break;
