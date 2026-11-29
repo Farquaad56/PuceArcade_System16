@@ -4,4 +4,23 @@ version.workspace = true
 edition.workspace = true
 license-file.workspace = true
 
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "s16-gui"
+path = "src/main.rs"
+
 [dependencies]
+s16-common = { path = "../s16-common" }
+s16-cart = { path = "../s16-cart" }
+s16-core = { path = "../s16-core" }
+s16-gfx = { path = "../s16-gfx" }
+s16-bus = { path = "../s16-bus" }
+puce-m68k = { workspace = true }
+puce-z80 = { workspace = true }
+puce-jamma = { workspace = true }
+puce-jamma-gui = { workspace = true }
+
+[dev-dependencies]
+s16-testkit = { path = "../s16-testkit" }
