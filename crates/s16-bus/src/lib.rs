@@ -10,6 +10,7 @@ pub mod map16b;
 pub mod mapper5195;
 pub mod sample_chip;
 pub mod sound16a;
+pub mod sound16b;
 pub mod soundboard;
 pub mod upd7751;
 
