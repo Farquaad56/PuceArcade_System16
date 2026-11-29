@@ -47,3 +47,4 @@ P4 Intégration 16A. Prochaine carte : T402.
   depuis MAME ; oracle tests-data/mcs48/golden.txt (2000 programmes, 256 codes, produit par tools/mcs48_golden.py à partir du C++ de
   MAME) ; 12 tests ciblés ; gate OK. ATTENTION : les 3 tests de tests/shinobi.rs (T404) sont #[ignore] et tests-data/golden n'existe
   pas : la comparaison de Shinobi avec MAME n'a PAS été faite. Prochaine carte : T505.
+- (T506, rust-dev, 2026-11-29) s16-bus upd7751.rs créé ; Upd7751 implémente SampleChip16A avec Board7751 (Mcs48Bus) câblant i8243, ROM samples, DAC P1, commande P2 selon spec 03 et MAME segas16a.cpp l.618-720 ; advance_to exécute instructions MCS-48 jusqu'à t avec CLOCK_16A.mcu_cycle=19650 ticks/instruction ; ym_ct gère reset (bit 0) et IRQ (bit 1) du YM2151 -> 7751 ; 5 tests passent + 1 #[ignore] nécessitant ROMs Shinobi. Gate OK. Prochaine carte : T507.
