@@ -49,6 +49,11 @@ pub fn render_frame<'a>(
     // Tampon intermédiaire : indices u16 (0..2047 normal, 2048..4095 effet).
     let mut canvas = Canvas::new();
     scene.draw_tile_layers(&mut canvas);
+    if ctl.flip {
+        // plans et texte retournés : rotation de 180° du canvas
+        canvas.pix.reverse();
+        canvas.pri.reverse();
+    }
     if ctl.layer_mask & LAYER_SPRITES != 0 {
         scene.mix_sprites(&mut canvas);
     }
@@ -113,6 +118,7 @@ impl Scene<'_> {
                     tileram: &mem.tileram,
                     tiles,
                     latch: self.latch,
+                    flip: self.ctl.flip,
                 };
                 let bank = self.ctl.tile_bank;
                 draw_layer_16b(canvas, layer, which, |d| bg16b(d, bank), p);
@@ -153,6 +159,7 @@ impl Scene<'_> {
             &self.mem.spriteram,
             self.rom.sprites,
             &self.rom.sprite_banks,
+            self.ctl.flip,
         );
         // prio = (pix>>10)&3 ; visible si (1<<prio) > pri[x].
         for (idx, &pix) in sprite_buf.iter().enumerate() {
@@ -300,6 +307,43 @@ mod tests {
         // priorité 2 : (1 << 2) n'est pas supérieur à la marque 4 du texte
         mem.spriteram[4] = 0x0082;
         assert_eq!(first_pixel(&mem), lut[9]);
+    }
+
+    /// Écran retourné : plans et texte sont la rotation de 180° de l'image normale.
+    #[test]
+    fn flipped_text_is_rotated_by_180_degrees() {
+        let mut mem = VideoMem::new();
+        mem.textram[24] = (1 << 9) | 1;
+        mem.paletteram[9] = 0x000F;
+        let mut tiles = vec![0u8; 0x3_0000];
+        tiles[8] = 0x80;
+        let rom = GfxRom {
+            tiles: &tiles,
+            sprites: &[],
+            sprite_banks: [0u8; 16],
+        };
+        let mut ctl = VideoCtl::new();
+        ctl.display = true;
+        for board in [Board::System16A, Board::System16B] {
+            // le même mot en codage 16A
+            if board == Board::System16A {
+                mem.textram[24] = (1 << 8) | 1;
+            } else {
+                mem.textram[24] = (1 << 9) | 1;
+            }
+            let draw = |ctl: &VideoCtl| {
+                let mut fb = Framebuffer::new();
+                render_frame(board, &mem, ctl, &Latch16B::new(), &rom, &mut fb);
+                fb.pixels
+            };
+            let mut normal = draw(&ctl);
+            ctl.flip = true;
+            let flipped = draw(&ctl);
+            ctl.flip = false;
+            assert_ne!(normal[0], 0);
+            normal.reverse();
+            assert!(normal == flipped);
+        }
     }
 
     /// Masquer les sprites donne la même image qu'une sprite RAM terminée d'emblée.

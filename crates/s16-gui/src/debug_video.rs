@@ -57,7 +57,8 @@ fn planes(m: &Machine) -> Vec<(String, String)> {
                 xscroll_effective_16a(text, which),
                 yscroll_effective_16a(text, which),
             );
-            line(names[which], values(page_select_16a(text, which), x, y))
+            let pages = page_select_16a(text, which, m.hw.ctl().flip);
+            line(names[which], values(pages, x, y))
         })
         .collect()
 }

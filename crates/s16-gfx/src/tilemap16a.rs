@@ -7,8 +7,10 @@ use crate::virtual_map::virtual_tile_word;
 
 /// Lire le registre de sélection de pages pour une couche 16A.
 /// Applique la permutation : `pages = ((pages>>4)&0x0707) | ((pages<<4)&0x7070)`
-pub fn page_select_16a(textram: &[u16], which: usize) -> u16 {
-    let raw = textram[0xE9E / 2 - which];
+/// Écran retourné : MAME lit un second jeu de registres (0xE8E).
+pub fn page_select_16a(textram: &[u16], which: usize, flip: bool) -> u16 {
+    let base = if flip { 0xE8E } else { 0xE9E };
+    let raw = textram[base / 2 - which];
     // Permutation des pages (swap X direction, only 8 pages in 16A)
     ((raw >> 4) & 0x0707) | ((raw << 4) & 0x7070)
 }
@@ -26,6 +28,9 @@ pub fn yscroll_effective_16a(textram: &[u16], which: usize) -> u16 {
 
 /// Calculer les défilements effectifs pour un pixel (x, y) sur une couche 16A.
 /// Gère les 4 cas : sans row/col scroll, rowscroll seul, colscroll seul, les deux.
+///
+/// `x` est la colonne À L'ÉCRAN (index des colonnes), `y` la ligne du plan non retourné
+/// (index des bandes : MAME prend (216 - y)/8 quand l'écran est retourné).
 pub fn effective_scroll_16a(
     textram: &[u16],
     which: usize,
@@ -33,46 +38,25 @@ pub fn effective_scroll_16a(
     y: u16,
     ctl: &VideoCtl,
 ) -> (u16, u16) {
-    let xs = textram[0xFF8 / 2 + which] & 0x1FF;
-    let ys = textram[0xF24 / 2 + which] & 0xFF;
-
-    if ctl.rowscroll && ctl.colscroll {
-        // Both row and column scroll
-        let rowscrollindex = (y / 8) as usize;
-        let effxscroll = textram[0xF80 / 2 + rowscrollindex * 2 + which] & 0x1FF;
-        let colindex = (x / 16) as usize;
-        let effyscroll = textram[0xF30 / 2 + colindex * 2 + which] & 0xFF;
-        (
-            (0xC8_u32.wrapping_sub(effxscroll as u32) & 0x3FF) as u16,
-            effyscroll & 0x1FF,
-        )
-    } else if ctl.colscroll {
-        // Column scroll only
-        let colindex = (x / 16) as usize;
-        let effyscroll = textram[0xF30 / 2 + colindex * 2 + which] & 0xFF;
-        (
-            (0xC8_u32.wrapping_sub(xs as u32) & 0x3FF) as u16,
-            effyscroll & 0x1FF,
-        )
-    } else if ctl.rowscroll {
-        // Row scroll only
-        let rowscrollindex = (y / 8) as usize;
-        let effxscroll = textram[0xF80 / 2 + rowscrollindex * 2 + which] & 0x1FF;
-        (
-            (0xC8_u32.wrapping_sub(effxscroll as u32) & 0x3FF) as u16,
-            ys & 0x1FF,
-        )
+    let xs = if ctl.rowscroll {
+        textram[0xF80 / 2 + usize::from(y / 8) * 2 + which]
     } else {
-        // No row/column scroll
-        (
-            (0xC8_u32.wrapping_sub(xs as u32) & 0x3FF) as u16,
-            ys & 0x1FF,
-        )
-    }
+        textram[0xFF8 / 2 + which]
+    } & 0x1FF;
+    let ys = if ctl.colscroll {
+        textram[0xF30 / 2 + usize::from(x / 16) * 2 + which]
+    } else {
+        textram[0xF24 / 2 + which]
+    } & 0xFF;
+    // écran retourné : MAME ajoute 17 au défilement horizontal
+    let adjust = if ctl.flip { 17 } else { 0 };
+    let ex = 0xC8_u16.wrapping_sub(xs + adjust) & 0x3FF;
+    (ex, ys)
 }
 
 /// Dessiner une couche de tuiles 16A sur le canvas.
 /// Gère les défilements par ligne et/ou colonne selon VideoCtl.
+/// Écran retourné : le canvas est rempli à l'endroit, `render` le tourne ensuite de 180°.
 #[allow(clippy::too_many_arguments)]
 pub fn draw_layer_16a<F>(
     c: &mut Canvas,
@@ -86,12 +70,17 @@ pub fn draw_layer_16a<F>(
 ) where
     F: Fn(u16) -> TileInfo,
 {
-    let pages = page_select_16a(textram, which);
+    let pages = page_select_16a(textram, which, ctl.flip);
 
     for row in 0..crate::layer::HEIGHT {
         for col in 0..crate::layer::WIDTH {
             // Calculer les défilements effectifs pour ce pixel
-            let (ex, ey) = effective_scroll_16a(textram, which, col as u16, row as u16, ctl);
+            let screen_x = if ctl.flip {
+                crate::layer::WIDTH - 1 - col
+            } else {
+                col
+            };
+            let (ex, ey) = effective_scroll_16a(textram, which, screen_x as u16, row as u16, ctl);
 
             // Calculer le mot de tuile pour ce pixel via le plan virtuel
             let (word, px_in_tile, py_in_tile) =
@@ -137,8 +126,20 @@ mod tests {
         // pages raw = 0x1234 -> after permutation: ((0x1234>>4)&0x0707) | ((0x1234<<4)&0x7070)
         // (0x0123 & 0x0707) = 0x0103; (0x2340 & 0x7070) = 0x2040 -> 0x2143
         textram[0xE9E / 2] = 0x1234; // which=0: index = 0xE9E/2 - 0
-        let pages = page_select_16a(&textram, 0);
+        let pages = page_select_16a(&textram, 0, false);
         assert_eq!(pages, 0x2143);
+    }
+
+    #[test]
+    fn flipped_screen_uses_other_pages_and_adds_17() {
+        let mut textram = make_textram();
+        textram[0xE8E / 2] = 0x1234;
+        assert_eq!(page_select_16a(&textram, 0, true), 0x2143);
+        textram[0xF30 / 2 + 2] = 0x33;
+        let mut ctl = VideoCtl::new();
+        ctl.flip = true;
+        ctl.colscroll = true;
+        assert_eq!(effective_scroll_16a(&textram, 0, 16, 0, &ctl), (0xB7, 0x33));
     }
 
     #[test]

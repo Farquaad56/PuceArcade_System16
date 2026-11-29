@@ -5,7 +5,8 @@
 //! spec: docs/spec/02-video.md §16B
 //!
 //! PORT-NOTE : MAME dessine par blocs de 8 lignes (et de 16 colonnes) ; ici les mêmes valeurs
-//! sont calculées pixel par pixel. Écran retourné : T800.
+//! sont calculées pixel par pixel. Écran retourné : le canvas est rempli à l'endroit puis
+//! tourné de 180° par `render`.
 
 use crate::layer::{plot, Canvas, Pass, HEIGHT, WIDTH};
 use crate::mem::Latch16B;
@@ -23,6 +24,7 @@ pub fn latch_16b(textram: &[u16]) -> Latch16B {
 }
 
 /// Défilements effectifs et pages du pixel (x, y) pour le plan `which` (0 avant, 1 fond).
+/// `x` est la colonne à l'écran ; `y` la ligne du plan non retourné.
 pub fn effective_16b(
     textram: &[u16],
     latch: &Latch16B,
@@ -59,6 +61,8 @@ pub struct Layer16B<'a> {
     pub tileram: &'a [u16],
     pub tiles: &'a [u8],
     pub latch: &'a Latch16B,
+    /// Écran retourné : les colonnes de défilement restent comptées à l'écran.
+    pub flip: bool,
 }
 
 /// Dessine une passe du plan `which`.
@@ -68,7 +72,8 @@ where
 {
     for y in 0..HEIGHT {
         for x in 0..WIDTH {
-            let (ex, ey, pages) = effective_16b(mem.textram, mem.latch, which, x, y);
+            let screen_x = if mem.flip { WIDTH - 1 - x } else { x };
+            let (ex, ey, pages) = effective_16b(mem.textram, mem.latch, which, screen_x, y);
             let (word, px, py) = virtual_tile_word(mem.tileram, pages, x, y, ex, ey);
             let info = decode(word);
             let pen = tile_pixel(mem.tiles, info.code, px, py);
@@ -161,6 +166,7 @@ mod tests {
             tileram: &tileram,
             tiles: &tiles,
             latch: &latch,
+            flip: false,
         };
         let mut c = Canvas::new();
         let pass = |cat| Pass {

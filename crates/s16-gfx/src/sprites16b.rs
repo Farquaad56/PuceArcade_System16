@@ -7,12 +7,15 @@
 //!
 //! PORT-NOTE : la RAM sprite n'est pas modifiée ; l'accumulateur de zoom vertical
 //! (data[5] bits 10-15) et l'adresse de travail (data[7]) sont des variables locales.
-//! Écran retourné : T800.
+//! PORT-NOTE : une ligne est abandonnée après 512 pixels (rien au-delà n'est visible).
+//! Écran retourné : bloc « adjust positions », origine retournée (-184, 0).
 
 use s16_common::video::{HEIGHT, WIDTH};
 
 /// Origine locale 16B : set_local_origin(184, 0).
 const SPRITE_OX: i32 = 184;
+/// Origine quand l'écran est retourné.
+const SPRITE_OX_FLIPPED: i32 = -184;
 /// Taille d'une banque, en mots.
 const BANK_SIZE: usize = 0x1_0000;
 /// Carte 171-5358 (255 : sprite ignoré).
@@ -28,6 +31,9 @@ struct Line {
     addr: u16,
     xpos: i32,
     flip: bool,
+    /// Sens à l'écran (-1 : écran retourné) et origine horizontale.
+    xdelta: i32,
+    origin: i32,
     hzoom: u32,
     colpri: u16,
 }
@@ -40,7 +46,7 @@ fn draw_line(row: &mut [u16], bank: &[u16], line: Line) {
     let mut x = line.xpos;
     // accumulateur initial, vérifié par MAME sur la carte réelle
     let mut xacc = 4 * line.hzoom;
-    while (line.xpos - x) & 0x1FF != 1 {
+    while (line.xpos - x) & 0x1FF != 1 && (x - line.xpos).abs() <= 512 {
         current = current.wrapping_add(step);
         let pixels = bank.get(usize::from(current)).copied().unwrap_or(0xFFFF);
         let mut pix = 0;
@@ -53,11 +59,11 @@ fn draw_line(row: &mut [u16], bank: &[u16], line: Line) {
             pix = (pixels >> shift) & 0x0F;
             xacc = (xacc & 0x3F) + line.hzoom;
             if xacc < 0x40 {
-                let screen_x = x - SPRITE_OX;
+                let screen_x = x - line.origin;
                 if pix != 0 && pix != 15 && (0..WIDTH as i32).contains(&screen_x) {
                     row[screen_x as usize] = line.colpri | pix;
                 }
-                x += 1;
+                x += line.xdelta;
             }
         }
         if pix == 15 {
@@ -67,16 +73,25 @@ fn draw_line(row: &mut [u16], bank: &[u16], line: Line) {
 }
 
 /// Dessine les lignes d'un sprite visible (zoom vertical compris).
-fn draw_sprite(buf: &mut [u16], data: &[u16; 8], bank: &[u16]) {
-    let bottom = i32::from(data[0] >> 8);
-    let top = i32::from(data[0] & 0xFF);
+fn draw_sprite(buf: &mut [u16], data: &[u16; 8], bank: &[u16], screen_flip: bool) {
+    let mut bottom = i32::from(data[0] >> 8);
+    let mut top = i32::from(data[0] & 0xFF);
+    let mut xpos = i32::from(data[1] & 0x1FF);
+    let (mut xdelta, mut origin) = (1, SPRITE_OX);
+    if screen_flip {
+        (top, bottom) = (224 - bottom, 224 - top);
+        xpos = 320 - xpos;
+        (xdelta, origin) = (-1, SPRITE_OX_FLIPPED);
+    }
     // pitch signé sur 8 bits, additionné modulo 65536
     let pitch = i16::from(data[2] as u8 as i8) as u16;
     let vzoom = (data[5] >> 5) & 0x1F;
     let mut line = Line {
         addr: data[3],
-        xpos: i32::from(data[1] & 0x1FF),
+        xpos,
         flip: data[2] & 0x100 != 0,
+        xdelta,
+        origin,
         hzoom: u32::from(data[5] & 0x1F),
         colpri: ((data[4] & 0xFF) << 4) | (((data[1] >> 9) & 0xF) << 12),
     };
@@ -96,7 +111,13 @@ fn draw_sprite(buf: &mut [u16], data: &[u16; 8], bank: &[u16]) {
 }
 
 /// Dessine tous les sprites sur le tampon écran (320x224, 0xFFFF = vide).
-pub fn draw_sprites_16b(buf: &mut [u16], spriteram: &[u16], rom: &[u16], banks: &[u8; 16]) {
+pub fn draw_sprites_16b(
+    buf: &mut [u16],
+    spriteram: &[u16],
+    rom: &[u16],
+    banks: &[u8; 16],
+    flip: bool,
+) {
     let numbanks = rom.len() / BANK_SIZE;
     if numbanks == 0 {
         return;
@@ -111,7 +132,7 @@ pub fn draw_sprites_16b(buf: &mut [u16], spriteram: &[u16], rom: &[u16], banks: 
             continue;
         }
         let start = BANK_SIZE * (usize::from(bank) % numbanks);
-        draw_sprite(buf, data, &rom[start..start + BANK_SIZE]);
+        draw_sprite(buf, data, &rom[start..start + BANK_SIZE], flip);
     }
 }
 
@@ -123,7 +144,7 @@ mod tests {
 
     fn draw(spriteram: &[u16], rom: &[u16], banks: &[u8; 16]) -> Vec<u16> {
         let mut buf = vec![0xFFFF; WIDTH * HEIGHT];
-        draw_sprites_16b(&mut buf, spriteram, rom, banks);
+        draw_sprites_16b(&mut buf, spriteram, rom, banks, false);
         buf
     }
 
@@ -205,6 +226,27 @@ mod tests {
         let buf = draw(&sprite, &rom, &SPRITE_BANKS_ID);
         let first = |r| pens(&buf, r, 1)[0];
         assert_eq!([first(0), first(1), first(2)], [3, 2, 1]);
+    }
+
+    #[test]
+    fn flipped_screen_draws_leftwards_from_320_minus_x() {
+        let rom = rom_with(&[(1, 0x123F)]);
+        let mut buf = vec![0xFFFF; WIDTH * HEIGHT];
+        draw_sprites_16b(&mut buf, &one_line(), &rom, &SPRITE_BANKS_ID, true);
+        // lignes 0..1 retournées -> ligne 223 ; x = 320 - 184 + 184 = 320, vers la gauche
+        let row = &buf[223 * WIDTH..];
+        assert_eq!([row[319] & 0xF, row[318] & 0xF], [2, 3]);
+        assert_eq!(row[317], 0xFFFF);
+    }
+
+    /// Une banque sans pixel 15 ne fait pas boucler le rendu.
+    #[test]
+    fn endless_line_is_abandoned() {
+        let rom = vec![0x1111; BANK_SIZE];
+        assert_eq!(
+            pens(&draw(&one_line(), &rom, &SPRITE_BANKS_ID), 0, 2),
+            [1, 1]
+        );
     }
 
     #[test]
