@@ -22,11 +22,12 @@ Les valeurs 8 bits sont rendues avec l'octet haut à 0xFF.
 DSW1 : monnayeurs. DSW2 : b0 meuble (0 Upright), b1 son en démo (0 On), b2-3 vies (0x0C=3, 0x08=2, 0x04=5, 0x00=Free Play),
 b4-5 difficulté (0x30 normale, 0x20 facile, 0x10 difficile, 0x00 très difficile), b6 balles (1 lentes), b7 langue (1 japonais, 0 anglais).
 ## PPI 8255 (i8255.cpp)
-Seuls cas à gérer : écriture du mot de contrôle (registre 3), ports A/B/C, mode 0, et port A en SORTIE MODE 1 (strobé).
+Seuls cas à gérer : écriture du mot de contrôle (registre 3), ports A/B/C, mode 0, et port A en sortie strobée : mode 1 sortie
+OU mode 2 (b6 du contrôle). **Shinobi utilise le mode 2 (contrôle 0xC0)** ; tout ce qui suit sur le « mode 1 » vaut aussi en mode 2.
 - Contrôle avec b7=1 : changement de mode -> latches A, B, C remis à 0, OBF=1 (vide), INTE=0 ; sorties réémises.
 - Contrôle avec b7=0 : mise à 0/1 d'un bit du port C : bit `(v>>1)&7` := `v&1` (en mode 1, le bit 6 règle INTE A).
 - Mode 1 sortie A : écrire le port A émet A et met OBF=0. `pc6_w(0)` (acquittement) : si OBF==0 alors OBF=1.
-- Sortie du port C en mode 1 : b7 = OBF, b3 = INTR (= INTE && OBF), b0-b2 = latch C.
+- Sortie du port C en mode 1 : b7 = OBF, b3 = INTR (= INTE && OBF, OBF=1 signifiant tampon vide), b0-b2 = latch C.
 - Mode 1 sortie si `(contrôle & 0x60) == 0x20` et `contrôle & 0x10 == 0`.
 ## Effets des ports (segas16a.cpp l.458-524)
 - Port B : b7 écran retourné, b4 affichage actif (0 = image noire), b0-b1 compteurs de pièces.
