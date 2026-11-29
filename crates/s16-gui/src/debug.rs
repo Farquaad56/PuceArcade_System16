@@ -4,6 +4,7 @@
 use puce_jamma::debug::{BoardDebug, CpuView, DebugImage};
 
 use crate::board::S16Board;
+use crate::debug_video;
 
 /// Garde-fou du pas à pas Z80 : nombre maximal d'instructions 68000.
 const Z80_STEP_LIMIT: usize = 1000;
@@ -86,18 +87,24 @@ impl BoardDebug for S16Board {
     }
 
     fn registers(&self) -> Vec<(String, Vec<(String, String)>)> {
-        Vec::new()
+        debug_video::registers(&self.machine)
     }
 
     fn images(&self) -> Vec<DebugImage> {
-        Vec::new()
+        debug_video::images(&self.machine)
     }
 
     fn layer_names(&self) -> Vec<String> {
-        Vec::new()
+        debug_video::LAYER_NAMES
+            .iter()
+            .map(|s| (*s).into())
+            .collect()
     }
 
-    fn set_layer_mask(&mut self, _mask: u32) {}
+    /// Bits de poids fort ignorés : quatre couches seulement.
+    fn set_layer_mask(&mut self, mask: u32) {
+        self.machine.bus.ctl.layer_mask = (mask & 0xFF) as u8;
+    }
 }
 
 #[cfg(test)]
