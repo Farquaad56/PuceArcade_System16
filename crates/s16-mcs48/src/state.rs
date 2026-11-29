@@ -24,7 +24,7 @@ pub struct Mcs48 {
     pub a: u8,
     pub psw: u8,
     pub f1: bool,
-    pub a11: u8,
+    pub a11: u16,
     pub p1: u8,
     pub p2: u8,
     pub timer: u8,
