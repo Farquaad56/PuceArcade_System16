@@ -15,3 +15,5 @@ nvram/
 snap/
 !tests-data/ym2151/*.bin
 !ref/cps1/tests-data/ym2151/*.bin
+prefs.toml
+screenshots/
