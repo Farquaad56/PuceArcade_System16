@@ -1,6 +1,7 @@
 //! Instruction execution loop for MCS-48 CPU.
 
 use crate::ops_alu::*;
+use crate::ops_jump::*;
 use crate::ops_mov::*;
 use crate::state::{Mcs48, Mcs48Bus};
 
@@ -241,14 +242,14 @@ fn decode<B: Mcs48Bus>(cpu: &mut Mcs48, bus: &mut B, opcode: u8) -> Option<u8> {
         }
 
         // XCH A,Rr (R0-R7) - 1 cycle each
-        0x30..=0x37 => {
+        0x28..=0x2F => {
             let reg = opcode & 0x07;
             execute_xch_a_r(cpu, reg);
             Some(1)
         }
 
         // XCHD A,@R0/@R1 - 1 cycle each
-        0x38 | 0x39 => {
+        0x30 | 0x31 => {
             let reg = opcode & 0x01;
             execute_xchd_a_indir(cpu, reg);
             Some(1)
@@ -274,7 +275,7 @@ fn decode<B: Mcs48Bus>(cpu: &mut Mcs48, bus: &mut B, opcode: u8) -> Option<u8> {
         }
 
         // CLR F0 - 1 cycle
-        0x84 => {
+        0x85 => {
             execute_clr_f0(cpu);
             Some(1)
         }
@@ -287,7 +288,7 @@ fn decode<B: Mcs48Bus>(cpu: &mut Mcs48, bus: &mut B, opcode: u8) -> Option<u8> {
         }
 
         // CPL F0 - 1 cycle
-        0x94 => {
+        0x95 => {
             execute_cpl_f0(cpu);
             Some(1)
         }
@@ -306,7 +307,7 @@ fn decode<B: Mcs48Bus>(cpu: &mut Mcs48, bus: &mut B, opcode: u8) -> Option<u8> {
         }
 
         // CLR F1 - 1 cycle
-        0xA4 => {
+        0xA5 => {
             execute_clr_f1(cpu);
             Some(1)
         }
@@ -327,7 +328,7 @@ fn decode<B: Mcs48Bus>(cpu: &mut Mcs48, bus: &mut B, opcode: u8) -> Option<u8> {
         }
 
         // CPL F1 - 1 cycle
-        0xB4 => {
+        0xB5 => {
             execute_cpl_f1(cpu);
             Some(1)
         }
@@ -403,7 +404,143 @@ fn decode<B: Mcs48Bus>(cpu: &mut Mcs48, bus: &mut B, opcode: u8) -> Option<u8> {
             Some(1)
         }
 
-        // All other opcodes are illegal for this card (T503-T504 will add them)
+        // === T503: Jump, Call, Return operations ===
+
+        // JMP page N (N=0-7) - 2 cycles each
+        0x04 | 0x24 | 0x44 | 0x64 | 0x84 | 0xA4 | 0xC4 | 0xE4 => {
+            let page = (opcode >> 3) & 7;
+            let offset = argument_fetch(cpu, bus);
+            execute_jmp(cpu, page as u16, offset);
+            Some(2)
+        }
+
+        // CALL page N (N=0-7) - 2 cycles each
+        0x14 | 0x34 | 0x54 | 0x74 | 0x94 | 0xB4 | 0xD4 | 0xF4 => {
+            let page = (opcode >> 3) & 7;
+            let offset = argument_fetch(cpu, bus);
+            execute_call(cpu, page as u16, offset);
+            Some(2)
+        }
+
+        // RET - return from subroutine, 2 cycles
+        0x83 => {
+            execute_ret(cpu);
+            Some(2)
+        }
+
+        // RETR - return from interrupt, 2 cycles
+        0x93 => {
+            execute_retr(cpu);
+            Some(2)
+        }
+
+        // JMPP @A - indirect jump through page table, 2 cycles
+        0xB3 => {
+            execute_jmpp_a(cpu);
+            Some(2)
+        }
+
+        // DJNZ Rr,rel (R0-R7) - decrement and jump if not zero, 2 cycles each
+        0xE8..=0xEF => {
+            let reg = opcode & 0x07;
+            let offset = argument_fetch(cpu, bus);
+            execute_djnz_r(cpu, reg, offset);
+            Some(2)
+        }
+
+        // JB b,rel (bit test on A) - jump if bit set, 2 cycles each
+        0x12 | 0x32 | 0x52 | 0x72 | 0x92 | 0xB2 | 0xD2 | 0xF2 => {
+            let bit = (opcode >> 4) & 7;
+            let offset = argument_fetch(cpu, bus);
+            execute_jb(cpu, bit, offset);
+            Some(2)
+        }
+
+        // JC rel - jump if carry set, 2 cycles
+        0xF6 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jc(cpu, offset);
+            Some(2)
+        }
+
+        // JNC rel - jump if carry not set, 2 cycles
+        0xE6 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jnc(cpu, offset);
+            Some(2)
+        }
+
+        // JZ rel - jump if A is zero, 2 cycles
+        0xC6 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jz(cpu, offset);
+            Some(2)
+        }
+
+        // JNZ rel - jump if A is not zero, 2 cycles
+        0x96 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jnz(cpu, offset);
+            Some(2)
+        }
+
+        // JF0 rel - jump if F0 flag set, 2 cycles
+        0xB6 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jf0(cpu, offset);
+            Some(2)
+        }
+
+        // JF1 rel - jump if F1 flag set, 2 cycles
+        0x76 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jf1(cpu, offset);
+            Some(2)
+        }
+
+        // JT0 rel - jump if T0 test bit set (R0 non-zero), 2 cycles
+        0x36 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jt0(cpu, offset);
+            Some(2)
+        }
+
+        // JNT0 rel - jump if T0 test bit not set (R0 zero), 2 cycles
+        0x26 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jnt0(cpu, offset);
+            Some(2)
+        }
+
+        // JT1 rel - jump if T1 test bit set (R1 non-zero), 2 cycles
+        0x56 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jt1(cpu, offset);
+            Some(2)
+        }
+
+        // JNT1 rel - jump if T1 test bit not set (R1 zero), 2 cycles
+        0x46 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jnt1(cpu, offset);
+            Some(2)
+        }
+
+        // JTF rel - jump and clear timer flag, 2 cycles
+        0x16 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jtf(cpu, offset);
+            Some(2)
+        }
+
+        // JNI rel - jump if interrupt pending, 2 cycles
+        0x86 => {
+            let offset = argument_fetch(cpu, bus);
+            execute_jni(cpu, offset);
+            Some(2)
+        }
+
+        // All other opcodes are illegal for this card (T504 will add them)
         _ => None,
     }
 }
