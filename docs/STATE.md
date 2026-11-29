@@ -1,7 +1,8 @@
 # STATE — journal de passation (garder < 150 lignes ; au-delà, résumer les entrées anciennes)
 ## Phase courante
-P7 System 16B. Prochaine carte : T700.
+Projet terminé : les 58 cartes sont faites. Restent les vérifications listées dans docs/QUESTIONS.md.
 ## Fait
+- (T800-T801, Claude, 2026-11-29) écran retourné (plans, texte, sprites, origines retournées de MAME -189/-1 et -184/0), vérifié à l'œil en cocktail ; golden MAME non fait. bench : 157 et 144 trames/s sur le PC (docs/PERF.md). RESTE : liste manuelle de docs/TESTING.md, son à l'oreille, captures MAME.
 - (T600-T606, Claude, 2026-11-29) s16-gui complet sur puce-jamma-gui : entrées, S16Board, S16Driver, main, débogueur CPU et vidéo,
   test du contrat avec les ROMs (900 trames : images et son identiques à Machine). Fenêtre vérifiée sous écran virtuel (Linux).
   VideoCtl.layer_mask est hors savestate. Monnayeurs DSW1 complétés d'après MAME. Les jeux 16B restent « non pris en charge ».

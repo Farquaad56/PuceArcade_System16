@@ -622,7 +622,7 @@
     ],
     "file": "tasks/T800.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T801",
@@ -633,6 +633,6 @@
     ],
     "file": "tasks/T801.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   }
 ]
