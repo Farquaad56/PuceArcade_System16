@@ -138,33 +138,8 @@ impl Bus16A {
 
     /// Lecture d'un mot avec décodage d'adresse.
     fn read_word(&mut self, addr: u32) -> u16 {
-        // ROM programme
-        if let Some(offset) = Self::decode_region(addr, 0x000000, 0x03FFFF, 0x380000) {
-            return self.read_rom_word(offset);
-        }
-
-        // tileram
-        if let Some(offset) = Self::decode_region(addr, 0x400000, 0x407FFF, 0xB88000) {
-            let word_addr = offset >> 1;
-            return self.video.tileram[word_addr as usize];
-        }
-
-        // textram
-        if let Some(offset) = Self::decode_region(addr, 0x410000, 0x410FFF, 0xB8F000) {
-            let word_addr = offset >> 1;
-            return self.video.textram[word_addr as usize];
-        }
-
-        // sprite RAM
-        if let Some(offset) = Self::decode_region(addr, 0x440000, 0x4407FF, 0x3BF800) {
-            let word_addr = offset >> 1;
-            return self.video.spriteram[word_addr as usize];
-        }
-
-        // palette RAM
-        if let Some(offset) = Self::decode_region(addr, 0x840000, 0x840FFF, 0x3BF000) {
-            let word_addr = offset >> 1;
-            return self.video.paletteram[word_addr as usize];
+        if let Some(word) = self.peek_word(addr) {
+            return word;
         }
 
         // E/S (T202, io16a.rs)
@@ -172,19 +147,48 @@ impl Bus16A {
             return self.io_read(offset);
         }
 
-        // watchdog : lecture 0xFFFF
-        if Self::decode_region(addr, 0xC60000, 0xC6FFFF, 0x000000).is_some() {
-            return 0xFFFF;
+        // watchdog : lecture 0xFFFF ; toute autre lecture non mappée aussi
+        0xFFFF
+    }
+
+    /// Mot des mémoires (ROM et RAM), sans effet de bord ; `None` ailleurs (E/S comprises).
+    pub fn peek_word(&self, addr: u32) -> Option<u16> {
+        // ROM programme
+        if let Some(offset) = Self::decode_region(addr, 0x000000, 0x03FFFF, 0x380000) {
+            return Some(self.read_rom_word(offset));
+        }
+
+        // tileram
+        if let Some(offset) = Self::decode_region(addr, 0x400000, 0x407FFF, 0xB88000) {
+            let word_addr = offset >> 1;
+            return Some(self.video.tileram[word_addr as usize]);
+        }
+
+        // textram
+        if let Some(offset) = Self::decode_region(addr, 0x410000, 0x410FFF, 0xB8F000) {
+            let word_addr = offset >> 1;
+            return Some(self.video.textram[word_addr as usize]);
+        }
+
+        // sprite RAM
+        if let Some(offset) = Self::decode_region(addr, 0x440000, 0x4407FF, 0x3BF800) {
+            let word_addr = offset >> 1;
+            return Some(self.video.spriteram[word_addr as usize]);
+        }
+
+        // palette RAM
+        if let Some(offset) = Self::decode_region(addr, 0x840000, 0x840FFF, 0x3BF000) {
+            let word_addr = offset >> 1;
+            return Some(self.video.paletteram[word_addr as usize]);
         }
 
         // RAM de travail sauvegardée
         if let Some(offset) = Self::decode_region(addr, 0xC70000, 0xC73FFF, 0x38C000) {
             let word_addr = offset >> 1;
-            return self.workram[word_addr as usize];
+            return Some(self.workram[word_addr as usize]);
         }
 
-        // Lecture non mappée : 0xFFFF
-        0xFFFF
+        None
     }
 
     /// Lecture d'un mot ROM (octets adjacents).

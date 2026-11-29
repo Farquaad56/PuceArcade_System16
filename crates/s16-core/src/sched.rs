@@ -27,9 +27,16 @@ impl super::machine::Machine {
                 break;
             }
         }
-        // Incrémenter le compteur de trames après la boucle.
-        self.frame += 1;
+        self.end_frame();
         self.finish_instruction();
+    }
+
+    /// Clôt la trame signalée par `frame_done` et prépare la suivante.
+    pub(crate) fn end_frame(&mut self) {
+        self.frame += 1;
+        self.frame_done = false;
+        self.vblank_done = false;
+        self.frame_start = self.now - self.now % CLOCK_16A.frame();
     }
 
     /// Termine l'instruction en cours (avant un savestate ou un instantané de débogueur).

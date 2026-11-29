@@ -123,6 +123,15 @@ impl<S: SampleChip16A> Sound16A<S> {
         std::mem::take(&mut self.out)
     }
 
+    /// Octet de la ROM ou de la RAM du Z80, sans effet de bord ; 0xFF ailleurs (latch compris).
+    pub fn peek(&self, addr: u16) -> u8 {
+        match addr {
+            0x0000..=0x7FFF => self.rom.get(usize::from(addr)).copied().unwrap_or(0xFF),
+            0xF800..=0xFFFF => self.ram[usize::from(addr - 0xF800)],
+            _ => 0xFF,
+        }
+    }
+
     /// Lecture du latch par le Z80 (mémoire 0xE800 ou port 0xC0).
     fn read_latch(&mut self) -> u8 {
         // La lecture du latch met ack = true.
@@ -139,10 +148,8 @@ impl<S: SampleChip16A> Sound16A<S> {
 impl<S: SampleChip16A> SoundIo for Sound16A<S> {
     fn mem_read(&mut self, addr: u16) -> u8 {
         match addr {
-            0x0000..=0x7FFF => self.rom.get(usize::from(addr)).copied().unwrap_or(0xFF),
             0xE800 => self.read_latch(),
-            0xF800..=0xFFFF => self.ram[(addr - 0xF800) as usize],
-            _ => 0xFF,
+            _ => self.peek(addr),
         }
     }
 

@@ -11,6 +11,7 @@ pub use s16_common::video::Framebuffer;
 /// System 16A frame rate (Hz).
 pub const FRAME_HZ: f64 = 60.0;
 
+pub mod debug;
 pub mod host68k;
 pub mod machine;
 pub mod sched;
