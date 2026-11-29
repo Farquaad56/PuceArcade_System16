@@ -11,6 +11,7 @@ impl super::machine::Machine {
     /// Exécute une trame complète (jusqu'à la fin de la frame).
     pub fn run_frame(&mut self) {
         self.frame_done = false;
+        self.vblank_done = false;
         // Frontière absolue (multiple de CLOCK_16A.frame()) : le dépassement de finish_instruction
         // ne doit pas s'accumuler d'une trame à l'autre.
         self.frame_start = self.now - self.now % CLOCK_16A.frame();

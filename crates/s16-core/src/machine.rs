@@ -25,6 +25,8 @@ pub struct Machine {
     pub irq4: bool,
     /// Frame completion flag set by on_tick.
     pub frame_done: bool,
+    /// VBLANK event already fired for this frame.
+    pub vblank_done: bool,
     /// Output image, written by the VBLANK event (T402).
     pub fb: Framebuffer,
     /// Tile ROM region.
@@ -58,6 +60,7 @@ impl Machine {
             frame: 0,
             irq4: false,
             frame_done: false,
+            vblank_done: false,
             fb: Framebuffer::new(),
             tiles: game.tiles,
             sprites: game.sprites,
@@ -91,6 +94,7 @@ impl Machine {
         self.frame = 0;
         self.irq4 = false;
         self.frame_done = false;
+        self.vblank_done = false;
     }
 
     /// Borrow the framebuffer (rendered image).

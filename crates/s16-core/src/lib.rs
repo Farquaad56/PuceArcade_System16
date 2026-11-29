@@ -6,6 +6,7 @@ pub mod machine;
 pub mod sched;
 /// Jeu synthétique, public pour les tests d'intégration et ceux de s16-gui.
 pub mod testutil;
+pub mod vblank;
 
 #[cfg(test)]
 mod smoke {
