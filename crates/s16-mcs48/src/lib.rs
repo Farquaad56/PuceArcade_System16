@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod exec;
+pub mod ops_alu;
 pub mod state;
 
 #[cfg(test)]
