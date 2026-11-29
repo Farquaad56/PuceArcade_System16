@@ -1,8 +1,8 @@
-//! s16-mcs48 — voir docs/ARCHITECTURE.md et les cartes tasks/.
+//! s16-mcs48 — uPD7751 (MCS-48 family) CPU core for Sega System 16A sound board.
 #![forbid(unsafe_code)]
 
+pub mod exec;
+pub mod state;
+
 #[cfg(test)]
-mod smoke {
-    #[test]
-    fn it_builds() {}
-}
+mod tests;
