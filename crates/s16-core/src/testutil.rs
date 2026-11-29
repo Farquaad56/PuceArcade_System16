@@ -1,0 +1,54 @@
+//! Test utilities: synthetic game construction for s16-core tests.
+
+use s16_cart::romset::find_set;
+use s16_common::Dips;
+
+/// Build a synthetic System 16A game with the given program bytes at address 0x400.
+/// The maincpu ROM is 256 KiB (Shinobi size) with reset vectors set up:
+/// - SSP = 0x00C73F00 written at offset 0
+/// - PC = 0x00000400 written at offset 4
+pub fn synthetic_game(program: &[u8]) -> s16_cart::game::Game {
+    let set = find_set("shinobi").expect("shinobi romset definition");
+
+    // maincpu ROM: 256 KiB, zeroed except for vectors and program.
+    let mut maincpu = vec![0xFFu8; 0x40000];
+    // SSP vector at offset 0 (big-endian u32)
+    maincpu[0] = 0x00;
+    maincpu[1] = 0xC7;
+    maincpu[2] = 0x3F;
+    maincpu[3] = 0x00;
+    // PC vector at offset 4 (big-endian u32) -> program starts at 0x400
+    maincpu[4] = 0x00;
+    maincpu[5] = 0x00;
+    maincpu[6] = 0x04;
+    maincpu[7] = 0x00;
+    // Copy program at 0x400
+    let prog_start = 0x400;
+    maincpu[prog_start..prog_start + program.len()].copy_from_slice(program);
+
+    // Minimal tile/sprite ROMs (empty but non-zero size)
+    let tiles = vec![0xFFu8; 0x1000];
+    let sprites: Vec<u16> = vec![0xFFFF; 0x400];
+
+    // Sound CPU ROM with HALT at address 0
+    let mut soundcpu = vec![0u8; 0x2000];
+    soundcpu[0] = 0x76; // Z80 HALT
+
+    // uPD7751 program and data (empty for tests)
+    let upd7751 = Vec::new();
+    let upd7751data = Vec::new();
+
+    s16_cart::game::Game {
+        set,
+        maincpu,
+        tiles,
+        sprites,
+        soundcpu,
+        upd7751,
+        upd7751data,
+        dips: Dips {
+            dsw1: 0xFF,
+            dsw2: 0xFC,
+        },
+    }
+}
