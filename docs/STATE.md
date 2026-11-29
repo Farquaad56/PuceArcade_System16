@@ -2,6 +2,7 @@
 ## Phase courante
 P4 Intégration 16A. Prochaine carte : T402.
 ## Fait
+- (T403, rust-dev, 2026-11-29) s16-core API publique : ré-exports Config, load_game, Game, Framebuffer, InputState, Dips, AUDIO_HZ ; constante FRAME_HZ=60.0 ; tests api.rs vérifient 1041-1042 échantillons/trame et ~62500 sur 60 trames. Gate OK. Prochaine carte : T404.
 - (T402, rust-dev, 2026-11-29) s16-core vblank.rs créé ; vblank_event() rend la trame puis assert IRQ4 autovecteur à l'offset VBLANK_LINE (ligne 224) ; Host68k reçoit fb/tiles/sprites et drapeau vblank_done ; test irq_vblank_counter passe (compteur +1 par trame sur 10 trames). Gate OK. Prochaine carte : T500.
 - (conception, Claude, 2026-11-28) workspace de 10 crates qui compilent ; s16-common complet (testé) ; s16-cart : romset.rs + romsets_data.rs
   généré (shinobi, shinobi1d, shinobi5, shinobi2d, shinobi6) ; specs 00-05 ; ADR 001-003 ; ref/ (MAME 0.287 tag mame0287, copies du projet CPS1) ;
