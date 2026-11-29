@@ -8,6 +8,7 @@ pub mod render;
 pub mod sprites16a;
 pub mod text;
 pub mod tilemap16a;
+pub mod tilemap16b;
 pub mod tiles;
 pub mod virtual_map;
 
