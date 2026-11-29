@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod exec;
+pub mod i8243;
 pub mod irq;
 pub mod ops_alu;
 pub mod ops_io;
