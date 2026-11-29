@@ -1,21 +1,19 @@
 //! Hôte 68000 pour System 16A : séparation CPU/hôte et implémentation du bus.
 //! spec: docs/ARCHITECTURE.md §Ordonnanceur
 
+use crate::machine::SoundBoard16A;
 use puce_m68k::bus::Bus;
 use puce_m68k::cpu::Cpu as Cpu68k;
 use puce_m68k::pins::Pins;
 use s16_bus::mainbus::{BusEffect, MainBus};
 use s16_bus::map16a::Bus16A;
-use s16_bus::sample_chip::NullSample;
-use s16_bus::sound16a::Sound16A;
-use s16_bus::soundboard::SoundBoard;
 use s16_common::clock::{Tick, CLOCK_16A};
 use s16_common::video::Framebuffer;
 
 /// Hôte 68000 : emprunte tout sauf le CPU lui-même.
 pub struct Host68k<'a> {
     pub bus: &'a mut Bus16A,
-    pub sound: &'a mut SoundBoard<Sound16A<NullSample>>,
+    pub sound: &'a mut SoundBoard16A,
     pub z80: &'a mut puce_z80::Cpu,
     pub now: &'a mut Tick,
     pub frame_start: &'a mut Tick,
@@ -62,14 +60,19 @@ impl Host68k<'_> {
     /// Rattrape la carte son, un T-state à la fois.
     fn run_sound(&mut self) {
         while self.sound.time + CLOCK_16A.z80 <= *self.now {
-            self.sound.io.advance(self.sound.time);
-            self.sound.tick(self.z80);
-            if self.sound.io.ack {
-                // Le Z80 a lu le latch : acquittement du PPI.
-                self.sound.io.ack = false;
-                self.bus.ppi.pc6_w(false);
-                self.update_nmi();
-            }
+            self.sound_tick();
+        }
+    }
+
+    /// Un T-state du Z80 et de sa carte.
+    pub(crate) fn sound_tick(&mut self) {
+        self.sound.io.advance(self.sound.time);
+        self.sound.tick(self.z80);
+        if self.sound.io.ack {
+            // Le Z80 a lu le latch : acquittement du PPI.
+            self.sound.io.ack = false;
+            self.bus.ppi.pc6_w(false);
+            self.update_nmi();
         }
     }
 }

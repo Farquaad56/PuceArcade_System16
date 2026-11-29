@@ -1,7 +1,18 @@
 # STATE — journal de passation (garder < 150 lignes ; au-delà, résumer les entrées anciennes)
 ## Phase courante
-P4 Intégration 16A. Prochaine carte : T402.
+P6 Interface. Prochaine carte : T600.
 ## Fait
+- (T508, Claude, 2026-11-29) s16-core state.rs : format S16S v1 (bincode borné, octets en trop refusés), validation avant application ;
+  reprise vérifiée sur shinobi (image, audio, état identiques sur 300 trames). SUITE : T600.
+- (correctif T205/T402, Claude, 2026-11-29) sprites 16A : vblank.rs passait des banques TOUTES À 0 (« identité » dans le commentaire),
+  les ennemis des banques 1-7 étaient illisibles. draw_sprites_16a réécrit d'après MAME (adresses en wrapping, limite de largeur).
+  Shinobi vérifié à l'œil avec les ROMs : attract, MISSION 1, niveau 1 jouable. PAS de comparaison avec des captures MAME.
+- (T507, Claude, 2026-11-29) Upd7751 branché dans Machine ; dump_audio (WAV) ; tests/shinobi_audio.rs (3000 trames, pièce 600,
+  START 700 : crête 0,44, DAC actif, déterministe). PIÈGE : le son était totalement muet à cause du PPI (carte T400 / spec 01
+  incomplète) : Shinobi utilise le MODE 2 (contrôle 0xC0), la NMI du Z80 restait bloquée. SUITE : comparer à l'oreille avec MAME
+  (-wavwrite), niveaux Q-DAC non vérifiés. Prochaine carte : T508.
+- (T506, Claude, 2026-11-29) s16-bus upd7751.rs (Board7751 + i8243, reset par CT b0, INT par CT b1) ; SampleChip16A::reset ajouté.
+  PIÈGE : Shinobi envoie CT=2 puis 3 (reset), la commande (ex. 0xDC), puis CT=1 puis 3 (impulsion INT).
 - (T505, rust-dev, 2026-11-29) s16-mcs48 expandeur i8243 : i8243.rs créé avec I8243 { p: [u8;4], p2, p2out, opcode, prog } ; port 1:1 de MAME i8243.cpp (p2_w, prog_w) ; latch opcode sur front descendant PROG, exécution sur front montant ; opérations READ/WRITE/OR/AND selon bits 2-3 de l'opcode, port selon bits 0-1 ; p2out=0x0f à la construction et après lecture ; 5 tests unitaires (write/read/or/and port, état initial). Gate OK. Prochaine carte : T506.
 - (T503, rust-dev, 2026-11-29) s16-mcs48 sauts/appels/retours : ops_jump.rs créé avec execute_jmp (JMP page N), execute_call (CALL page N), execute_ret (RET), execute_retr (RETR), execute_jmpp_a (JMPP @A), execute_djnz_r (DJNZ Rr,rel), execute_jb (JB b,rel), execute_jc/jnc (JC/JNC rel), execute_jz/jnz (JZ/JNZ rel), execute_jf0/jf1 (JF0/JF1 rel), execute_jt0/jnt0/jt1/jnt1 (JT0/JNT0/JT1/JNT1 rel), execute_jtf (JTF rel), execute_jni (JNI rel) ; pile MCS-48 : PSW bits 0-2 = SP, RAM[8..23] = stack frame, push_pc_psw/pull_pc_psw/pull_pc selon MAME mcs48.cpp l.467-512 ; branchement dans exec.rs decode() pour tous les opcodes JMP/CALL/RET/JMPP/DJNZ/JB/JC/JNC/JZ/JNZ/JF0/JF1/JT0/JNT0/JT1/JNT1/JTF/JNI (38 entrées) ; corrections adresses opcodes existants : XCH A,Rr 0x28-0x2F, CLR F0 0x85, CPL F0 0x95, CLR F1 0xA5, CPL F1 0xB5 selon MAME opcode table ; 14 tests unitaires ops_jump + 38 existants = 52 tests passent. Gate OK. Prochaine carte : T504.
 - (T502, rust-dev, 2026-11-29) s16-mcs48 transferts et registres : ops_mov.rs créé avec execute_mov_a_imm/execute_mov_a_r/execute_mov_a_indir/execute_mov_r_a/execute_mov_r_imm/execute_mov_indir_a/execute_mov_indir_imm (MOV A/Rr/@R0/#n), execute_xch_a_r/execute_xch_a_indir/execute_xchd_a_indir, execute_movp_a/execute_movp3_a, execute_movx_a_indir/execute_movx_indir_a, execute_sel_rb0/rb1/mb0/mb1, execute_clr_f0/cpl_f0/clr_f1/cpl_f1 ; branchement dans exec.rs decode() pour tous les opcodes MOV/XCH/MOVP/MOVX/SEL/CLR/CPL F0/F1 (23 entrées) ; correction DEC Rr vers C8-CF selon MAME ; 14 tests unitaires ops_mov + 24 existants = 38 tests passent. Gate OK. Prochaine carte : T503.
@@ -47,4 +58,3 @@ P4 Intégration 16A. Prochaine carte : T402.
   depuis MAME ; oracle tests-data/mcs48/golden.txt (2000 programmes, 256 codes, produit par tools/mcs48_golden.py à partir du C++ de
   MAME) ; 12 tests ciblés ; gate OK. ATTENTION : les 3 tests de tests/shinobi.rs (T404) sont #[ignore] et tests-data/golden n'existe
   pas : la comparaison de Shinobi avec MAME n'a PAS été faite. Prochaine carte : T505.
-- (T506, rust-dev, 2026-11-29) s16-bus upd7751.rs créé ; Upd7751 implémente SampleChip16A avec Board7751 (Mcs48Bus) câblant i8243, ROM samples, DAC P1, commande P2 selon spec 03 et MAME segas16a.cpp l.618-720 ; advance_to exécute instructions MCS-48 jusqu'à t avec CLOCK_16A.mcu_cycle=19650 ticks/instruction ; ym_ct gère reset (bit 0) et IRQ (bit 1) du YM2151 -> 7751 ; 5 tests passent + 1 #[ignore] nécessitant ROMs Shinobi. Gate OK. Prochaine carte : T507.

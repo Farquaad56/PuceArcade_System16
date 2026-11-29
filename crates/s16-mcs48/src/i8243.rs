@@ -3,6 +3,7 @@
 
 use crate::ops_io::{EXPANDER_AND, EXPANDER_OR, EXPANDER_READ, EXPANDER_WRITE};
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct I8243 {
     p: [u8; 4],
     p2: u8,

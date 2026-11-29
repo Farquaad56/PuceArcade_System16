@@ -7,13 +7,17 @@ use s16_common::clock::{Tick, CLOCK_16A};
 use s16_common::input::{Dips, InputState};
 use s16_common::video::Framebuffer;
 
+/// Carte son 16A : Z80, YM2151 et uPD7751.
+pub type SoundBoard16A =
+    s16_bus::soundboard::SoundBoard<s16_bus::sound16a::Sound16A<s16_bus::upd7751::Upd7751>>;
+
 /// System 16A machine state.
 pub struct Machine {
+    /// Nom court du romset (vérifié au chargement d'un savestate).
+    pub game: &'static str,
     pub cpu: Cpu68k,
     pub bus: s16_bus::map16a::Bus16A,
-    pub sound: s16_bus::soundboard::SoundBoard<
-        s16_bus::sound16a::Sound16A<s16_bus::sample_chip::NullSample>,
-    >,
+    pub sound: SoundBoard16A,
     pub z80: CpuZ80,
     /// Current time in ticks.
     pub now: Tick,
@@ -43,14 +47,13 @@ impl Machine {
         bus.load_rom(&game.maincpu);
         bus.dips = game.dips;
 
-        // Build sound board (Z80 + YM2151 + NullSample for tests).
-        let sound_io = s16_bus::sound16a::Sound16A::new(
-            game.soundcpu,
-            s16_bus::sample_chip::NullSample::new(),
-        );
+        // Sound board (Z80 + YM2151 + uPD7751 ; muet si le jeu n'en a pas).
+        let samples = s16_bus::upd7751::Upd7751::new(&game.upd7751, game.upd7751data);
+        let sound_io = s16_bus::sound16a::Sound16A::new(game.soundcpu, samples);
         let sound = s16_bus::soundboard::SoundBoard::new(sound_io, CLOCK_16A.z80);
 
         let mut machine = Machine {
+            game: game.set.name,
             cpu: Cpu68k::default(),
             bus,
             sound,

@@ -1,12 +1,44 @@
-//! Sprites System 16A — port de sega16sp.cpp::draw (sans écran retourné).
+// license:BSD-3-Clause
+// copyright-holders:Aaron Giles
+//! Sprites System 16A — port de sega16sp.cpp `sega_sys16a_sprite_device::draw`.
 //!
 //! Format sprite : 8 mots, 128 sprites max.
-//! Offsets : +0 bottom/top, +2 xpos, +4 pitch, +6 addr/bank, +8 colpri/prio.
-//! OX = 189, OY = -1 (16A). Pixels 0 et 15 transparents ; pixel 15 termine la ligne.
+//! +0 bottom/top, +1 xpos, +2 pitch, +3 adresse/retournement, +4 couleur/banque/priorité.
+//! Pixels 0 et 15 transparents ; un dernier pixel de groupe à 15 termine la ligne.
+//! PORT-NOTE : écran retourné traité en T800 ; le mot de travail data[7] de MAME est une variable locale.
 
+use s16_common::video::{HEIGHT, WIDTH};
+
+/// Origine locale 16A : set_local_origin(189, -1).
 const SPRITE_OX: i32 = 189;
 const SPRITE_OY: i32 = -1;
 const BANK_SIZE: usize = 0x8000;
+
+/// Dessine une ligne de sprite à partir de `addr` (bit 15 : lecture à l'envers).
+fn draw_line(row: &mut [u16], data: &[u16], addr: u16, xpos: i32, colpri: u16) {
+    let flipped = addr & 0x8000 != 0;
+    // mot précédent (ou suivant) : l'adresse est avancée avant chaque lecture
+    let step: u16 = if flipped { 0xffff } else { 1 };
+    let mut current = addr.wrapping_sub(step);
+    let mut x = xpos;
+    while (xpos - x) & 0x1ff != 1 {
+        current = current.wrapping_add(step);
+        let pixels = data[usize::from(current & 0x7fff)];
+        let mut pix = 0;
+        for nibble in 0..4 {
+            let shift = if flipped { 4 * nibble } else { 12 - 4 * nibble };
+            pix = (pixels >> shift) & 0x0f;
+            let screen_x = x - SPRITE_OX;
+            if pix != 0 && pix != 15 && (0..WIDTH as i32).contains(&screen_x) {
+                row[screen_x as usize] = colpri | pix;
+            }
+            x += 1;
+        }
+        if pix == 15 {
+            break;
+        }
+    }
+}
 
 /// Dessine tous les sprites sur le tampon écran.
 /// `buf` : tampon 320x224 en u16 (0xFFFF = vide).
@@ -14,155 +46,35 @@ const BANK_SIZE: usize = 0x8000;
 /// `rom` : ROM sprite (mots u16).
 /// `banks` : table de mappage des banques (identité pour 16A).
 pub fn draw_sprites_16a(buf: &mut [u16], spriteram: &[u16], rom: &[u16], banks: &[u8; 16]) {
-    let width = 320;
-    let height = 224;
-
-    // Parcours des sprites (8 mots chacun)
-    let mut offset = 0;
-    while offset + 5 < spriteram.len() {
-        let word0 = spriteram[offset];
-        if (word0 >> 8) > 0xF0 {
+    let numbanks = rom.len() / BANK_SIZE;
+    if numbanks == 0 {
+        return;
+    }
+    for data in spriteram.chunks_exact(8) {
+        let bottom = i32::from(data[0] >> 8);
+        if bottom > 0xf0 {
             break;
         }
-
-        let bottom = (word0 >> 8) as i32;
-        let top = (word0 & 0xFF) as i32;
-        let word1 = spriteram[offset + 1];
-        let xpos = (word1 & 0x1FF) as i32;
-        let pitch_word: i16 = spriteram[offset + 2] as i16;
-        let pitch = pitch_word as i32;
-        let addr_word = spriteram[offset + 3];
-        let colpri_word = spriteram[offset + 4];
-
-        // PORT-NOTE : mot 7 de travail de MAME devient variable locale `work_addr`
-        let mut line_addr = addr_word;
-
-        // Extraction couleur/priorité/banque
-        let color = (colpri_word >> 8) & 0x3F;
-        let priority = colpri_word & 0x3;
-        let bank_idx = ((colpri_word >> 4) & 0x7) as usize;
-
-        if top >= bottom {
-            offset += 8;
+        let top = i32::from(data[0] & 0xff);
+        let xpos = i32::from(data[1] & 0x1ff);
+        let pitch = data[2]; // pitch signé : l'addition modulo 65536 suffit
+        let mut addr = data[3];
+        let colpri = (((data[4] >> 8) & 0x3f) << 4) | ((data[4] & 0x3) << 10);
+        let bank = banks[usize::from((data[4] >> 4) & 0x7)];
+        if top >= bottom || bank == 255 {
             continue;
         }
+        let start = BANK_SIZE * (usize::from(bank) % numbanks);
+        let bank_data = &rom[start..start + BANK_SIZE];
 
-        let bank = banks[bank_idx] as usize;
-        let sprite_base = &rom[BANK_SIZE * bank..];
-
-        // Boucle sur les lignes du sprite
         for y in top..bottom {
-            line_addr = line_addr.wrapping_add(pitch as u16);
-
-            // Conversion coordonnées écran
+            addr = addr.wrapping_add(pitch);
             let screen_y = y - SPRITE_OY;
-            if screen_y < 0 || screen_y >= height {
-                continue;
-            }
-
-            let row_start = (screen_y as usize) * width;
-
-            // PORT-NOTE : MAME's data[7] reset at start of each line
-            let mut work_addr = if line_addr & 0x8000 == 0 {
-                line_addr - 1
-            } else {
-                line_addr + 1
-            };
-
-            // Boucle sur les pixels de la ligne
-            let mut x = xpos;
-            loop {
-                let pixels_word;
-                if line_addr & 0x8000 == 0 {
-                    // Non-flipped: pre-increment work address
-                    work_addr += 1;
-                    pixels_word = sprite_base[(work_addr & 0x7FFF) as usize];
-
-                    // Draw high-to-low nibbles
-                    let pix0 = (pixels_word >> 12) & 0xF;
-                    let pix1 = (pixels_word >> 8) & 0xF;
-                    let pix2 = (pixels_word >> 4) & 0xF;
-                    let pix3 = pixels_word & 0xF;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix0 != 0 && pix0 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix0;
-                    }
-                    x += 1;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix1 != 0 && pix1 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix1;
-                    }
-                    x += 1;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix2 != 0 && pix2 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix2;
-                    }
-                    x += 1;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix3 != 0 && pix3 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix3;
-                    }
-                    x += 1;
-
-                    // Pixel 15 termine la ligne
-                    if pix3 == 15 {
-                        break;
-                    }
-                } else {
-                    // Flipped: pre-decrement work address
-                    work_addr -= 1;
-                    pixels_word = sprite_base[(work_addr & 0x7FFF) as usize];
-
-                    // Draw low-to-high nibbles
-                    let pix0 = pixels_word & 0xF;
-                    let pix1 = (pixels_word >> 4) & 0xF;
-                    let pix2 = (pixels_word >> 8) & 0xF;
-                    let pix3 = (pixels_word >> 12) & 0xF;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix0 != 0 && pix0 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix0;
-                    }
-                    x += 1;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix1 != 0 && pix1 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix1;
-                    }
-                    x += 1;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix2 != 0 && pix2 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix2;
-                    }
-                    x += 1;
-
-                    let screen_x = x - SPRITE_OX;
-                    if !(screen_x < 0 || screen_x >= width as i32) && pix3 != 0 && pix3 != 15 {
-                        buf[row_start + screen_x as usize] =
-                            ((color << 4) | (priority << 10)) | pix3;
-                    }
-                    x += 1;
-
-                    // Pixel 15 termine la ligne
-                    if pix3 == 15 {
-                        break;
-                    }
-                }
+            if (0..HEIGHT as i32).contains(&screen_y) {
+                let row = &mut buf[screen_y as usize * WIDTH..][..WIDTH];
+                draw_line(row, bank_data, addr, xpos, colpri);
             }
         }
-        offset += 8;
     }
 }
 

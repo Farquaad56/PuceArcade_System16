@@ -6,6 +6,8 @@ use s16_common::video::Framebuffer;
 use s16_gfx::mem::{Latch16B, VideoCtl, VideoMem};
 use s16_gfx::render::{render_frame, GfxRom};
 
+const IDENTITY_BANKS: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+
 /// Exécute l'événement VBLANK : rendu puis IRQ4.
 /// Appelé une fois par trame quand now >= frame_start + vblank_offset.
 pub fn vblank_event(
@@ -20,7 +22,8 @@ pub fn vblank_event(
     let rom = GfxRom {
         tiles,
         sprites,
-        sprite_banks: [0u8; 16], // identité en 16A
+        // 16A : table identité (sega_16bit_sprite_device::device_start)
+        sprite_banks: IDENTITY_BANKS,
     };
     render_frame(Board::System16A, video, ctl, &Latch16B::new(), &rom, fb);
 
@@ -65,6 +68,26 @@ mod tests {
                 dsw2: 0xFC,
             },
         }
+    }
+
+    /// Un sprite de la banque 1 doit être lu dans la banque 1 de la ROM.
+    #[test]
+    fn sprites_use_their_rom_bank() {
+        let mut video = s16_gfx::mem::VideoMem::new();
+        // lignes 0-1, x = 189 (écran 0), pitch 1, adresse 0, couleur 1, banque 1, priorité 3
+        video.spriteram[..5].copy_from_slice(&[0x0200, 0x00bd, 1, 0, 0x0113]);
+        video.spriteram[8] = 0xf100;
+        video.paletteram[0x400 + 0x11] = 0x000f; // rouge
+        let mut ctl = s16_gfx::mem::VideoCtl::new();
+        ctl.display = true;
+        let mut sprites = vec![0u16; 0x1_0000];
+        sprites[0x8001] = 0x111f;
+        let mut fb = s16_common::video::Framebuffer::new();
+        let mut irq4 = false;
+        let tiles = vec![0u8; 0x3_0000];
+        super::vblank_event(&mut fb, &video, &ctl, &tiles, &sprites, &mut irq4);
+        assert_eq!(fb.pixels[320], 0x00f7_0000);
+        assert!(irq4);
     }
 
     /// Programme avec vecteur autovecteur 4 en 0x70 -> routine ADDQ.W #1,$C70000 + RTE.

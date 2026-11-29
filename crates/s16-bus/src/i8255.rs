@@ -1,4 +1,4 @@
-//! PPI Intel 8255 — mode 0 et mode 1 sortie A (strobé).
+//! PPI Intel 8255 — mode 0, et port A en sortie strobée (mode 1 sortie, ou mode 2).
 //!
 //! Spécification : docs/spec/01-memory-map-16a.md §PPI 8255.
 
@@ -9,6 +9,7 @@ pub struct PpiOut {
     pub c: u8,
 }
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Ppi {
     control: u8,
     latch: [u8; 3],
@@ -28,12 +29,12 @@ impl Ppi {
     }
 
     fn port_c_out(&self) -> u8 {
-        if self.mode1_output_a() {
+        if self.strobed_output_a() {
             let mut out = self.latch[2] & 0x07; // b0-b2 latch C
             if self.obf {
                 out |= 0x80;
             } // b7 = OBF (vide)
-            if self.inte_a && !self.obf {
+            if self.inte_a && self.obf {
                 out |= 0x08;
             } // b3 = INTR
             out
@@ -42,8 +43,11 @@ impl Ppi {
         }
     }
 
-    fn mode1_output_a(&self) -> bool {
-        (self.control & 0x60) == 0x20 && (self.control & 0x10) == 0
+    /// Port A en sortie avec poignée de main : mode 2 (b6), ou mode 1 en sortie.
+    fn strobed_output_a(&self) -> bool {
+        let mode2 = self.control & 0x40 != 0;
+        let mode1_out = (self.control & 0x60) == 0x20 && (self.control & 0x10) == 0;
+        mode2 || mode1_out
     }
 
     pub fn write(&mut self, reg: u8, v: u8) -> PpiOut {
@@ -67,15 +71,15 @@ impl Ppi {
                 } else {
                     self.latch[2] &= !(1 << bit);
                 }
-                // En mode 1, bit 6 règle INTE A
-                if self.mode1_output_a() && bit == 6 {
+                // En sortie strobée, le bit 6 règle INTE A (INTE1 en mode 2)
+                if self.strobed_output_a() && bit == 6 {
                     self.inte_a = (v & 1) != 0;
                 }
             }
         } else if reg == 0 {
             // Port A
             self.latch[0] = v;
-            if self.mode1_output_a() {
+            if self.strobed_output_a() {
                 out.a = Some(v);
                 self.obf = false;
             }
@@ -102,8 +106,8 @@ impl Ppi {
     }
 
     pub fn pc6_w(&mut self, level: bool) {
-        // Seul false (front descendant) agit en mode 1 sortie A
-        if !level && self.mode1_output_a() && !self.obf {
+        // Seul false (front descendant) agit en sortie strobée
+        if !level && self.strobed_output_a() && !self.obf {
             self.obf = true;
         }
     }
@@ -184,13 +188,25 @@ mod tests {
         ppi.write(3, 0x0D);
         assert!(ppi.inte_a);
 
-        // Écrire port A : OBF=0, INTR devrait être actif (b3)
+        // Écrire port A : tampon plein, INTR retombe (i8255.cpp write_mode1)
         let out = ppi.write(0, 0xFF);
-        assert_eq!(out.c & 0x08, 0x08); // INTR active
-
-        // Acquittement -> OBF=1, INTR inactive
-        ppi.pc6_w(false);
-        let out = ppi.write(3, 0xA0);
         assert_eq!(out.c & 0x08, 0);
+
+        // Acquittement -> tampon vide, INTR active (check_interrupt)
+        ppi.pc6_w(false);
+        assert_eq!(ppi.port_c_out_public() & 0x88, 0x88);
+    }
+
+    /// Shinobi programme le PPI en mode 2 (mot de contrôle 0xC0).
+    #[test]
+    fn mode2_handshake_drives_obf() {
+        let mut ppi = Ppi::new();
+        ppi.write(3, 0xC0);
+        ppi.write(2, 0x07);
+        assert_eq!(ppi.port_c_out_public(), 0x87);
+        let out = ppi.write(0, 0x9A);
+        assert_eq!((out.a, out.c), (Some(0x9A), 0x07)); // /OBF bas : NMI du Z80
+        ppi.pc6_w(false);
+        assert_eq!(ppi.port_c_out_public(), 0x87);
     }
 }
