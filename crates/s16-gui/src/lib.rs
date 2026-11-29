@@ -2,6 +2,7 @@
 #![forbid(unsafe_code)]
 
 pub mod board;
+pub mod debug;
 pub mod driver;
 pub mod inputs;
 

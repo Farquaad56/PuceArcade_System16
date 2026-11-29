@@ -3,6 +3,7 @@
 
 use puce_jamma::audio::AudioInfo;
 use puce_jamma::board::{BoardInfo, JammaBoard};
+use puce_jamma::debug::BoardDebug;
 use puce_jamma::dips::{DipBank, DipSetting, DipSwitch};
 use puce_jamma::inputs::JammaInputs;
 use puce_jamma::video::{Rotation, VideoInfo, VideoOut};
@@ -139,6 +140,10 @@ impl JammaBoard for S16Board {
 
     fn load_state(&mut self, data: &[u8]) -> Result<(), String> {
         self.machine.load_state(data)
+    }
+
+    fn debug(&mut self) -> Option<&mut dyn BoardDebug> {
+        Some(self)
     }
 }
 
