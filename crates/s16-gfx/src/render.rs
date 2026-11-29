@@ -9,7 +9,7 @@ use crate::text::draw_text;
 use crate::tilemap16a::draw_layer_16a;
 use crate::tiles::{bg16a, text16a};
 use s16_common::clock::Board;
-use s16_common::video::Framebuffer;
+use s16_common::video::{Framebuffer, HEIGHT, WIDTH};
 
 /// ROM graphique : tuiles + sprites.
 pub struct GfxRom<'a> {
@@ -41,6 +41,80 @@ pub fn render_frame<'a>(
     }
 }
 
+/// Bits de `VideoCtl::layer_mask` (débogueur).
+pub const LAYER_BACK: u8 = 1;
+pub const LAYER_FRONT: u8 = 2;
+pub const LAYER_TEXT: u8 = 4;
+pub const LAYER_SPRITES: u8 = 8;
+
+const fn pass(cat: u8, opaque: bool, mark: u8) -> Pass {
+    Pass { cat, opaque, mark }
+}
+
+/// Passes des plans de tuiles, du fond vers l'avant : (plan 0 avant / 1 fond, passe).
+/// spec 02 §Priorités, étapes 1 à 3.
+fn tile_passes() -> [(usize, Pass); 6] {
+    [
+        (1, pass(0, true, 0)),
+        (1, pass(1, true, 0)),
+        (1, pass(0, false, 1)),
+        (1, pass(1, false, 2)),
+        (0, pass(0, false, 2)),
+        (0, pass(1, false, 4)),
+    ]
+}
+
+/// Plans de tuiles puis texte, dans le tampon d'indices.
+fn draw_tile_layers(canvas: &mut Canvas, mem: &VideoMem, ctl: &VideoCtl, tiles: &[u8]) {
+    for (which, p) in tile_passes() {
+        let bit = if which == 1 { LAYER_BACK } else { LAYER_FRONT };
+        if ctl.layer_mask & bit != 0 {
+            draw_layer_16a(
+                canvas,
+                &mem.textram,
+                &mem.tileram,
+                tiles,
+                which,
+                bg16a,
+                p,
+                ctl,
+            );
+        }
+    }
+    // 4. Texte (cat 0 -> pri|=4, cat 1 -> pri|=8).
+    if ctl.layer_mask & LAYER_TEXT != 0 {
+        for p in [pass(0, false, 4), pass(1, false, 8)] {
+            draw_text(canvas, &mem.textram, tiles, text16a, p);
+        }
+    }
+}
+
+/// 5. Sprites dans un tampon séparé, puis mélange avec priorité.
+fn mix_sprites(canvas: &mut Canvas, mem: &VideoMem, rom: &GfxRom) {
+    let mut sprite_buf = vec![0xFFFFu16; WIDTH * HEIGHT];
+    draw_sprites_16a(
+        &mut sprite_buf,
+        &mem.spriteram,
+        rom.sprites,
+        &rom.sprite_banks,
+    );
+    // prio = (pix>>10)&3 ; visible si (1<<prio) > pri[x].
+    for (idx, &pix) in sprite_buf.iter().enumerate() {
+        if pix == 0xFFFF {
+            continue;
+        }
+        let prio = (pix >> 10) & 3;
+        if (1 << prio) > canvas.pri[idx] {
+            // Effet ombre/surbrillance : bits couleur tous à 1.
+            if (pix & 0x3F0) == 0x3F0 {
+                canvas.pix[idx] += 2048;
+            } else {
+                canvas.pix[idx] = 0x400 | (pix & 0x3FF);
+            }
+        }
+    }
+}
+
 fn render_16a(mem: &VideoMem, ctl: &VideoCtl, rom: &GfxRom, fb: &mut Framebuffer) {
     if !ctl.display {
         fill_black(fb);
@@ -49,164 +123,15 @@ fn render_16a(mem: &VideoMem, ctl: &VideoCtl, rom: &GfxRom, fb: &mut Framebuffer
 
     // Tampon intermédiaire : indices u16 (0..2047 normal, 2048..4095 effet).
     let mut canvas = Canvas::new();
-
-    // 1. Fond opaque (cat 0 puis cat 1), sans priorité.
-    draw_layer_16a(
-        &mut canvas,
-        &mem.textram,
-        &mem.tileram,
-        rom.tiles,
-        1,
-        bg16a,
-        Pass {
-            cat: 0,
-            opaque: true,
-            mark: 0,
-        },
-        ctl,
-    );
-    draw_layer_16a(
-        &mut canvas,
-        &mem.textram,
-        &mem.tileram,
-        rom.tiles,
-        1,
-        bg16a,
-        Pass {
-            cat: 1,
-            opaque: true,
-            mark: 0,
-        },
-        ctl,
-    );
-
-    // 2. Fond transparent avec priorité (cat 0 -> pri|=1, cat 1 -> pri|=2).
-    draw_layer_16a(
-        &mut canvas,
-        &mem.textram,
-        &mem.tileram,
-        rom.tiles,
-        1,
-        bg16a,
-        Pass {
-            cat: 0,
-            opaque: false,
-            mark: 1,
-        },
-        ctl,
-    );
-    draw_layer_16a(
-        &mut canvas,
-        &mem.textram,
-        &mem.tileram,
-        rom.tiles,
-        1,
-        bg16a,
-        Pass {
-            cat: 1,
-            opaque: false,
-            mark: 2,
-        },
-        ctl,
-    );
-
-    // 3. Premier plan (cat 0 -> pri|=2, cat 1 -> pri|=4).
-    draw_layer_16a(
-        &mut canvas,
-        &mem.textram,
-        &mem.tileram,
-        rom.tiles,
-        0,
-        bg16a,
-        Pass {
-            cat: 0,
-            opaque: false,
-            mark: 2,
-        },
-        ctl,
-    );
-    draw_layer_16a(
-        &mut canvas,
-        &mem.textram,
-        &mem.tileram,
-        rom.tiles,
-        0,
-        bg16a,
-        Pass {
-            cat: 1,
-            opaque: false,
-            mark: 4,
-        },
-        ctl,
-    );
-
-    // 4. Texte (cat 0 -> pri|=4, cat 1 -> pri|=8).
-    draw_text(
-        &mut canvas,
-        &mem.textram,
-        rom.tiles,
-        text16a,
-        Pass {
-            cat: 0,
-            opaque: false,
-            mark: 4,
-        },
-    );
-    draw_text(
-        &mut canvas,
-        &mem.textram,
-        rom.tiles,
-        text16a,
-        Pass {
-            cat: 1,
-            opaque: false,
-            mark: 8,
-        },
-    );
-
-    // 5. Sprites dans un tampon séparé, puis mélange avec priorité.
-    let mut sprite_buf = vec![0xFFFFu16; 320 * 224];
-    draw_sprites_16a(
-        &mut sprite_buf,
-        &mem.spriteram,
-        rom.sprites,
-        &rom.sprite_banks,
-    );
-
-    // Mélange sprites : prio = (pix>>10)&3 ; visible si (1<<prio) > pri[x].
-    for y in 0..224 {
-        let row_offset = y * 320;
-        for x in 0..320 {
-            let idx = row_offset + x;
-            let pix = sprite_buf[idx];
-            if pix == 0xFFFF {
-                continue;
-            }
-            let prio = (pix >> 10) & 3;
-            if (1 << prio) > canvas.pri[idx] {
-                // Effet ombre/surbrillance : bits couleur tous à 1.
-                if (pix & 0x3F0) == 0x3F0 {
-                    canvas.pix[idx] += 2048;
-                } else {
-                    canvas.pix[idx] = 0x400 | (pix & 0x3FF);
-                }
-            }
-        }
+    draw_tile_layers(&mut canvas, mem, ctl, rom.tiles);
+    if ctl.layer_mask & LAYER_SPRITES != 0 {
+        mix_sprites(&mut canvas, mem, rom);
     }
 
     // Conversion indices -> RGB via LUT palette.
     let lut = build_lut(&mem.paletteram);
-    for y in 0..224 {
-        let row_offset = y * 320;
-        for x in 0..320 {
-            let idx = row_offset + x;
-            let color_idx = canvas.pix[idx];
-            if color_idx < lut.len() as u16 {
-                fb.pixels[idx] = lut[color_idx as usize];
-            } else {
-                fb.pixels[idx] = 0;
-            }
-        }
+    for (out, &index) in fb.pixels.iter_mut().zip(canvas.pix.iter()) {
+        *out = lut.get(usize::from(index)).copied().unwrap_or(0);
     }
 }
 
@@ -319,5 +244,38 @@ mod tests {
         for p in &fb.pixels {
             assert_eq!(*p, 0);
         }
+    }
+
+    /// Masquer les sprites donne la même image qu'une sprite RAM terminée d'emblée.
+    #[test]
+    fn mask_without_sprites_equals_terminated_sprite_ram() {
+        let mut mem = VideoMem::new();
+        // sprite visible : lignes 0-1, x = 189, pitch 1, couleur 1, priorité 3
+        mem.spriteram[..5].copy_from_slice(&[0x0200, 0x00bd, 1, 0, 0x0103]);
+        mem.spriteram[8] = 0xf100;
+        mem.paletteram[0x400 + 0x11] = 0x000f;
+        let tiles = vec![0u8; 0x3_0000];
+        let mut sprites = vec![0u16; 0x1_0000];
+        sprites[1] = 0x111f;
+        let rom = GfxRom {
+            tiles: &tiles,
+            sprites: &sprites,
+            sprite_banks: [0u8; 16],
+        };
+        let mut ctl = VideoCtl::new();
+        ctl.display = true;
+        let draw = |mem: &VideoMem, ctl: &VideoCtl| {
+            let mut fb = Framebuffer::new();
+            render_frame(Board::System16A, mem, ctl, &Latch16B::new(), &rom, &mut fb);
+            fb.pixels
+        };
+        let with = draw(&mem, &ctl);
+        ctl.layer_mask = !LAYER_SPRITES;
+        let masked = draw(&mem, &ctl);
+        let mut ended = mem.clone();
+        ended.spriteram[0] = 0xf100;
+        ctl.layer_mask = 0xFF;
+        assert_eq!(masked, draw(&ended, &ctl));
+        assert_ne!(masked, with);
     }
 }

@@ -35,6 +35,13 @@ pub struct VideoCtl {
     pub rowscroll: bool,    // défilement par ligne
     pub colscroll: bool,    // défilement par colonne
     pub tile_bank: [u8; 2], // banques de tuiles (défaut [0,1])
+    /// Couches dessinées (débogueur) : bits `layer::*`. Hors savestate.
+    #[serde(skip, default = "all_layers")]
+    pub layer_mask: u8,
+}
+
+fn all_layers() -> u8 {
+    0xFF
 }
 
 impl VideoCtl {
@@ -46,6 +53,7 @@ impl VideoCtl {
             rowscroll: false,
             colscroll: false,
             tile_bank: [0, 1],
+            layer_mask: all_layers(),
         }
     }
 }
@@ -102,6 +110,7 @@ mod tests {
         assert!(!ctl.rowscroll);
         assert!(!ctl.colscroll);
         assert_eq!(ctl.tile_bank, [0, 1]);
+        assert_eq!(ctl.layer_mask, 0xFF);
     }
 
     #[test]

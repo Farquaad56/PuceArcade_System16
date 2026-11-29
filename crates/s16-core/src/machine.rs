@@ -84,7 +84,9 @@ impl Machine {
 
         // I/O chip and video controls (RAM contents are kept).
         self.bus.ppi = s16_bus::i8255::Ppi::new();
+        let layer_mask = self.bus.ctl.layer_mask;
         self.bus.ctl = Default::default();
+        self.bus.ctl.layer_mask = layer_mask;
 
         // Sound board and pin server.
         self.sound.reset();

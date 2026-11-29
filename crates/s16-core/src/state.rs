@@ -190,7 +190,10 @@ impl Machine {
         self.sound.io.sample.load_state(s.samples);
         self.bus.workram = s.workram;
         self.bus.video = s.video;
+        // le masque des couches est un réglage du débogueur, pas un état de la machine
+        let layer_mask = self.bus.ctl.layer_mask;
         self.bus.ctl = s.ctl;
+        self.bus.ctl.layer_mask = layer_mask;
         self.bus.ppi = s.ppi;
         let [service, p1, p2, dsw1, dsw2] = s.inputs;
         self.bus.inputs = InputState { service, p1, p2 };
