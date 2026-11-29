@@ -11,11 +11,14 @@ pub use s16_common::video::Framebuffer;
 /// System 16A frame rate (Hz).
 pub const FRAME_HZ: f64 = 60.0;
 
+pub mod board16b;
 pub mod debug;
 pub mod host68k;
+pub mod hw;
 pub mod machine;
 pub mod sched;
 pub mod state;
+mod state_hw;
 /// Jeu synthétique, public pour les tests d'intégration et ceux de s16-gui.
 pub mod testutil;
 pub mod vblank;

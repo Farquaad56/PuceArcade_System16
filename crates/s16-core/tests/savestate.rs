@@ -37,7 +37,7 @@ fn loading_resumes_deterministically() {
     let saved = m.save_state().unwrap();
     let audio = run(&mut m, 20);
     let end = m.save_state().unwrap();
-    assert!(m.bus.workram[0] != 0);
+    assert!(m.hw.workram()[0] != 0);
 
     let mut fresh = counting_machine();
     fresh.load_state(&saved).unwrap();
@@ -60,8 +60,11 @@ fn invalid_data_is_refused_and_changes_nothing() {
     longer.push(0);
     assert!(m.load_state(&longer).is_err(), "octet en trop");
     let mut version = saved.clone();
-    version[4] = 2;
-    assert!(m.load_state(&version).unwrap_err().contains("version"));
+    // l'ancienne version 1 et une version future sont refusées
+    for v in [1, 3] {
+        version[4] = v;
+        assert!(m.load_state(&version).unwrap_err().contains("version"));
+    }
     assert!(m.load_state(b"CPS1\x01\0\0\0").is_err());
 
     m.game = "autre";

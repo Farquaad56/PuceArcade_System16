@@ -1,9 +1,6 @@
 //! Débogage (T604) : pas à pas du 68000 et lectures mémoire SANS effet de bord.
 //! spec: docs/spec/01-memory-map-16a.md ; carte son : docs/spec/03-audio-16a.md
 
-use puce_m68k::cpu::Cpu as Cpu68k;
-
-use crate::host68k::Host68k;
 use crate::machine::Machine;
 
 /// Garde-fou : horloges maximales d'une « instruction » (STOP ou CPU arrêté).
@@ -25,10 +22,7 @@ impl Machine {
 
     /// Une horloge du 68000, avec la tenue des trames faite d'ordinaire par `run_frame`.
     fn step_cpu_clock(&mut self) {
-        let (cpu, mut host): (&mut Cpu68k, Host68k<'_>) = self.split();
-        if cpu.step_clock(&mut host).is_none() {
-            puce_m68k::bus::Bus::on_tick(&mut host, puce_m68k::pins::Pins::default());
-        }
+        self.clock_cpu();
         if self.frame_done {
             self.end_frame();
         }
@@ -36,11 +30,7 @@ impl Machine {
 
     /// Octet de l'espace 68000 : ROM et RAM ; E/S, watchdog et zones non mappées -> 0xFF.
     pub fn peek68k(&self, addr: u32) -> u8 {
-        let [high, low] = self
-            .bus
-            .peek_word(addr & !1)
-            .unwrap_or(0xFFFF)
-            .to_be_bytes();
+        let [high, low] = self.hw.peek_word(addr & !1).unwrap_or(0xFFFF).to_be_bytes();
         if addr & 1 == 0 {
             high
         } else {
@@ -50,7 +40,7 @@ impl Machine {
 
     /// Octet de l'espace Z80 : ROM et RAM ; latch, YM2151 et zones non mappées -> 0xFF.
     pub fn peek_z80(&self, addr: u16) -> u8 {
-        self.sound.io.peek(addr)
+        self.hw.peek_z80(addr)
     }
 }
 
@@ -98,8 +88,9 @@ mod tests {
     fn peeks_have_no_side_effect() {
         let mut m = nop_machine();
         m.run_frame();
-        m.bus.workram[0] = 0x1234;
-        m.sound.io.ram[0] = 0x56;
+        let h = m.hw16a_mut().unwrap();
+        h.bus.workram[0] = 0x1234;
+        h.sound.io.ram[0] = 0x56;
         let before = m.save_state().unwrap();
         assert_eq!((m.peek68k(0xC70000), m.peek68k(0xC70001)), (0x12, 0x34));
         assert_eq!((m.peek68k(0x400), m.peek68k(0x401)), (0x4E, 0x71));

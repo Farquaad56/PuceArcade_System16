@@ -103,7 +103,7 @@ impl BoardDebug for S16Board {
 
     /// Bits de poids fort ignorés : quatre couches seulement.
     fn set_layer_mask(&mut self, mask: u32) {
-        self.machine.bus.ctl.layer_mask = (mask & 0xFF) as u8;
+        self.machine.hw.ctl_mut().layer_mask = (mask & 0xFF) as u8;
     }
 }
 

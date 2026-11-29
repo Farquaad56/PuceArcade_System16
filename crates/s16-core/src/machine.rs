@@ -1,27 +1,26 @@
-//! System 16A Machine: construction, reset, accessors.
+//! Machine System 16 (16A ou 16B) : construction, reset, accesseurs.
 //! spec: docs/spec/00-clock-timing.md, docs/ARCHITECTURE.md §Ordonnanceur
 
 use puce_m68k::cpu::Cpu as Cpu68k;
 use puce_z80::Cpu as CpuZ80;
-use s16_common::clock::{Tick, CLOCK_16A};
+use s16_common::clock::{Board, ClockSpec, Tick};
 use s16_common::input::{Dips, InputState};
 use s16_common::video::Framebuffer;
 
-/// Carte son 16A : Z80, YM2151 et uPD7751.
-pub type SoundBoard16A =
-    s16_bus::soundboard::SoundBoard<s16_bus::sound16a::Sound16A<s16_bus::upd7751::Upd7751>>;
+use crate::board16b::Hw16B;
+pub use crate::hw::{Hw, Hw16A, SoundBoard16A};
 
-/// System 16A machine state.
+/// Machine state.
 pub struct Machine {
     /// Nom court du romset (vérifié au chargement d'un savestate).
     pub game: &'static str,
     pub cpu: Cpu68k,
-    pub bus: s16_bus::map16a::Bus16A,
-    pub sound: SoundBoard16A,
+    /// Bus, mémoires et carte son de la carte mère.
+    pub hw: Hw,
     pub z80: CpuZ80,
     /// Current time in ticks.
     pub now: Tick,
-    /// Start of current frame (multiple of CLOCK_16A.frame()).
+    /// Start of current frame (multiple of the frame period).
     pub frame_start: Tick,
     /// Frames executed since reset.
     pub frame: u64,
@@ -41,22 +40,12 @@ pub struct Machine {
 
 impl Machine {
     /// Construct machine from loaded game; calls reset().
-    pub fn new(game: s16_cart::game::Game) -> Self {
-        // Build the main bus with program ROM.
-        let mut bus = s16_bus::map16a::Bus16A::new(0x40000);
-        bus.load_rom(&game.maincpu);
-        bus.dips = game.dips;
-
-        // Sound board (Z80 + YM2151 + uPD7751 ; muet si le jeu n'en a pas).
-        let samples = s16_bus::upd7751::Upd7751::new(&game.upd7751, game.upd7751data);
-        let sound_io = s16_bus::sound16a::Sound16A::new(game.soundcpu, samples);
-        let sound = s16_bus::soundboard::SoundBoard::new(sound_io, CLOCK_16A.z80);
-
+    pub fn new(mut game: s16_cart::game::Game) -> Self {
+        let hw = Hw::new(&mut game);
         let mut machine = Machine {
             game: game.set.name,
             cpu: Cpu68k::default(),
-            bus,
-            sound,
+            hw,
             z80: CpuZ80::new(),
             now: 0,
             frame_start: 0,
@@ -82,15 +71,7 @@ impl Machine {
         self.z80 = CpuZ80::new();
         self.z80.reset();
 
-        // I/O chip and video controls (RAM contents are kept).
-        self.bus.ppi = s16_bus::i8255::Ppi::new();
-        let layer_mask = self.bus.ctl.layer_mask;
-        self.bus.ctl = Default::default();
-        self.bus.ctl.layer_mask = layer_mask;
-
-        // Sound board and pin server.
-        self.sound.reset();
-        self.sound.io.reset();
+        self.hw.reset();
         self.fb = Framebuffer::new();
 
         // Reset timing state.
@@ -100,6 +81,51 @@ impl Machine {
         self.irq4 = false;
         self.frame_done = false;
         self.vblank_done = false;
+    }
+
+    pub fn board(&self) -> Board {
+        self.hw.board()
+    }
+
+    /// Diviseurs d'horloge de la carte mère.
+    pub fn clock(&self) -> ClockSpec {
+        self.hw.clock()
+    }
+
+    /// Images par seconde de la carte mère.
+    pub fn frame_hz(&self) -> f64 {
+        let c = self.clock();
+        c.tick_hz as f64 / c.frame() as f64
+    }
+
+    /// Matériel 16A, si la machine en est une.
+    pub fn hw16a(&self) -> Option<&Hw16A> {
+        match &self.hw {
+            Hw::A(h) => Some(h),
+            Hw::B(_) => None,
+        }
+    }
+
+    pub fn hw16a_mut(&mut self) -> Option<&mut Hw16A> {
+        match &mut self.hw {
+            Hw::A(h) => Some(h),
+            Hw::B(_) => None,
+        }
+    }
+
+    /// Matériel 16B, si la machine en est une.
+    pub fn hw16b(&self) -> Option<&Hw16B> {
+        match &self.hw {
+            Hw::A(_) => None,
+            Hw::B(h) => Some(h),
+        }
+    }
+
+    pub fn hw16b_mut(&mut self) -> Option<&mut Hw16B> {
+        match &mut self.hw {
+            Hw::A(_) => None,
+            Hw::B(h) => Some(h),
+        }
     }
 
     /// Borrow the framebuffer (rendered image).
@@ -114,17 +140,17 @@ impl Machine {
 
     /// Set input state and propagate to bus.
     pub fn set_inputs(&mut self, i: InputState) {
-        self.bus.inputs = i;
+        self.hw.set_inputs(i);
     }
 
     /// Set DIP switches.
     pub fn set_dips(&mut self, d: Dips) {
-        self.bus.dips = d;
+        self.hw.set_dips(d);
     }
 
     /// Take mixed audio samples (duplicated to stereo).
     pub fn take_audio(&mut self) -> Vec<[f32; 2]> {
-        let mono = self.sound.io.take_audio();
+        let mono = self.hw.take_audio();
         mono.into_iter().map(|m| [m, m]).collect()
     }
 }
@@ -183,7 +209,7 @@ mod tests {
             p1: 0x3C,
             ..Default::default()
         });
-        assert_eq!(m.bus.inputs.p1, 0x3C);
+        assert_eq!(m.hw.inputs().p1, 0x3C);
     }
 
     #[test]
@@ -193,8 +219,8 @@ mod tests {
             dsw1: 0x55,
             dsw2: 0xAA,
         });
-        assert_eq!(m.bus.dips.dsw1, 0x55);
-        assert_eq!(m.bus.dips.dsw2, 0xAA);
+        assert_eq!(m.hw.dips().dsw1, 0x55);
+        assert_eq!(m.hw.dips().dsw2, 0xAA);
     }
 
     #[test]

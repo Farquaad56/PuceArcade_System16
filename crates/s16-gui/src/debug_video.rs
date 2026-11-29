@@ -2,7 +2,8 @@
 //! spec: docs/spec/02-video.md
 
 use puce_jamma::debug::DebugImage;
-use s16_core::machine::Machine;
+use s16_common::Board;
+use s16_core::machine::{Hw, Machine};
 use s16_gfx::palette::colors;
 use s16_gfx::tilemap16a::{page_select_16a, xscroll_effective_16a, yscroll_effective_16a};
 use s16_gfx::tiles::tile_pixel;
@@ -24,7 +25,7 @@ fn line(name: impl Into<String>, value: impl Into<String>) -> (String, String) {
 }
 
 fn video(m: &Machine) -> Vec<(String, String)> {
-    let c = &m.bus.ctl;
+    let c = m.hw.ctl();
     let on = |b: bool| if b { "oui" } else { "non" };
     vec![
         line("affichage", on(c.display)),
@@ -38,34 +39,45 @@ fn video(m: &Machine) -> Vec<(String, String)> {
     ]
 }
 
-/// Pages et défilements effectifs des deux plans (valeurs globales, hors ligne/colonne).
+/// 16A : pages et défilements effectifs des deux plans (globaux, hors ligne/colonne) ;
+/// 16B : registres verrouillés des quatre jeux (2 et 3 : alternatifs).
 fn planes(m: &Machine) -> Vec<(String, String)> {
-    let text = &m.bus.video.textram;
-    [(0, "premier plan"), (1, "fond")]
-        .iter()
-        .map(|&(which, name)| {
-            line(
-                name,
-                format!(
-                    "pages {:04X}  x {:03X}  y {:03X}",
-                    page_select_16a(text, which),
-                    xscroll_effective_16a(text, which),
-                    yscroll_effective_16a(text, which)
-                ),
-            )
+    let text = &m.hw.video().textram;
+    let names = ["premier plan", "fond", "premier plan alt.", "fond alt."];
+    let values = |pages: u16, x: u16, y: u16| format!("pages {pages:04X}  x {x:03X}  y {y:03X}");
+    if m.board() == Board::System16B {
+        let l = m.hw.latch();
+        return (0..4)
+            .map(|i| line(names[i], values(l.page[i], l.xscroll[i], l.yscroll[i])))
+            .collect();
+    }
+    (0..2)
+        .map(|which| {
+            let (x, y) = (
+                xscroll_effective_16a(text, which),
+                yscroll_effective_16a(text, which),
+            );
+            line(names[which], values(page_select_16a(text, which), x, y))
         })
         .collect()
 }
 
-/// Sprites jusqu'au marqueur de fin (bas > 0xF0) : lignes, x, pas, adresse, attributs.
+/// Sprites jusqu'au marqueur de fin : lignes, x, mots 2 à 4 (pas, adresse, attributs).
+/// Fin de liste : bas > 0xF0 en 16A, bit 15 du mot 2 en 16B.
 fn sprites(m: &Machine) -> Vec<(String, String)> {
-    m.bus
-        .video
+    let b = m.board() == Board::System16B;
+    m.hw.video()
         .spriteram
         .as_chunks::<8>()
         .0
         .iter()
-        .take_while(|s| (s[0] >> 8) <= 0xF0)
+        .take_while(|s| {
+            if b {
+                s[2] & 0x8000 == 0
+            } else {
+                (s[0] >> 8) <= 0xF0
+            }
+        })
         .enumerate()
         .map(|(i, s)| {
             let (top, bottom, x) = (s[0] & 0xFF, s[0] >> 8, s[1] & 0x1FF);
@@ -81,13 +93,28 @@ fn sprites(m: &Machine) -> Vec<(String, String)> {
 }
 
 fn sound(m: &Machine) -> Vec<(String, String)> {
-    let s = &m.sound.io;
-    vec![
-        line("carte son", "Z80 + YM2151 + uPD7751 (62 500 Hz mono)"),
-        line("latch", format!("{:02X}", s.latch)),
-        line("NMI demandée", if s.nmi { "oui" } else { "non" }),
-        line("sortie CT du YM2151", format!("{}", s.ym.ct())),
-    ]
+    let yes = |b: bool| if b { "oui" } else { "non" };
+    match &m.hw {
+        Hw::A(h) => {
+            let s = &h.sound.io;
+            vec![
+                line("carte son", "Z80 + YM2151 + uPD7751 (62 500 Hz mono)"),
+                line("latch", format!("{:02X}", s.latch)),
+                line("NMI demandée", yes(s.nmi)),
+                line("sortie CT du YM2151", format!("{}", s.ym.ct())),
+            ]
+        }
+        Hw::B(h) => {
+            let s = &h.sound.io;
+            vec![
+                line("carte son", "Z80 + YM2151 + uPD7759 (62 500 Hz mono)"),
+                line("latch", format!("{:02X}", s.latch)),
+                line("INT demandée", yes(s.irq)),
+                line("banque du Z80", format!("{:05X}", s.bank)),
+                line("uPD7759 au repos", yes(s.upd.busy_r() != 0)),
+            ]
+        }
+    }
 }
 
 pub fn registers(m: &Machine) -> Vec<Group> {
@@ -106,8 +133,8 @@ fn palette(m: &Machine) -> DebugImage {
         width: 64,
         height: 32,
         pixels: m
-            .bus
-            .video
+            .hw
+            .video()
             .paletteram
             .iter()
             .map(|&w| colors(w).0)
@@ -156,8 +183,8 @@ mod tests {
     #[test]
     fn register_groups_and_sprite_list() {
         let mut b = synthetic_board();
-        b.machine.bus.video.spriteram[..5].copy_from_slice(&[0x2010, 0x00BD, 1, 2, 3]);
-        b.machine.bus.video.spriteram[8] = 0xF100;
+        b.machine.hw.video_mut().spriteram[..5].copy_from_slice(&[0x2010, 0x00BD, 1, 2, 3]);
+        b.machine.hw.video_mut().spriteram[8] = 0xF100;
         let r = b.registers();
         let names: Vec<&str> = r.iter().map(|g| g.0.as_str()).collect();
         assert_eq!(names, ["Vidéo", "Plans", "Sprites", "Son"]);
@@ -169,7 +196,7 @@ mod tests {
     #[test]
     fn palette_and_tile_images() {
         let mut b = synthetic_board();
-        b.machine.bus.video.paletteram[0x41] = 0x7FFF;
+        b.machine.hw.video_mut().paletteram[0x41] = 0x7FFF;
         let i = b.images();
         assert_eq!((i[0].width, i[0].height, i[0].pixels.len()), (64, 32, 2048));
         assert_eq!(i[0].pixels[0x41], 0x00FF_FFFF);
@@ -189,6 +216,6 @@ mod tests {
         b.set_layer_mask(0xFFFF_FFF7);
         b.load_state(&state).unwrap();
         b.reset();
-        assert_eq!(b.machine.bus.ctl.layer_mask, 0xF7);
+        assert_eq!(b.machine.hw.ctl().layer_mask, 0xF7);
     }
 }

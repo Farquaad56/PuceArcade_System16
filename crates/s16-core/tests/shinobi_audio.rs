@@ -26,7 +26,8 @@ fn play(frames: u64) -> Run {
         machine.run_frame();
         assert!(!machine.cpu.is_halted(), "68000 arrêté, trame {frame}");
         run.audio.extend(machine.take_audio());
-        run.dac_values.insert(machine.sound.io.sample.board.dac);
+        run.dac_values
+            .insert(machine.hw16a().expect("16A").sound.io.sample.board.dac);
     }
     run
 }

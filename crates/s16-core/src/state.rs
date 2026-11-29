@@ -2,24 +2,23 @@
 //! Modèle : ref/cps1/crates/cps-core/src/state.rs.
 //!
 //! Format : magic `S16S`, version u32 (little-endian), puis la structure [`State`] en bincode.
+//! La partie propre à la carte mère est dans `state_hw` (version 2 du format).
 //! Les ROMs ne sont pas sauvegardées. Les deux CPU sont sauvés à une frontière d'instruction.
 //! Limite connue (Q-M68KSTATE) : l'état STOP du 68000 n'est pas sauvegardé.
 
 use bincode::Options;
 use puce_m68k::state::CpuState;
-use s16_bus::i8255::Ppi;
-use s16_bus::sound16a::Sound16AState;
-use s16_bus::upd7751::Upd7751State;
-use s16_common::clock::{Tick, CLOCK_16A};
+use s16_common::clock::Tick;
 use s16_common::input::{Dips, InputState};
 use s16_common::video::{HEIGHT, WIDTH};
 use s16_gfx::mem::{VideoCtl, VideoMem};
 use serde::{Deserialize, Serialize};
 
 use crate::machine::Machine;
+use crate::state_hw::HwState;
 
 const MAGIC: &[u8; 4] = b"S16S";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// Taille maximale d'un état (borne les allocations sur des données corrompues).
 const LIMIT: u64 = 4 << 20;
 
@@ -33,12 +32,10 @@ struct State {
     z80: puce_z80::CpuState,
     sound_port: (u64, Option<u8>, bool),
     sound_time: Tick,
-    sound: Sound16AState,
-    samples: Upd7751State,
+    hw: HwState,
     workram: Vec<u16>,
     video: VideoMem,
     ctl: VideoCtl,
-    ppi: Ppi,
     /// service, p1, p2, dsw1, dsw2
     inputs: [u8; 5],
     now: Tick,
@@ -55,7 +52,7 @@ fn codec() -> impl Options {
         .reject_trailing_bytes()
 }
 
-fn check(what: &str, len: usize, expected: usize) -> Result<(), String> {
+pub(crate) fn check(what: &str, len: usize, expected: usize) -> Result<(), String> {
     if len == expected {
         Ok(())
     } else {
@@ -72,31 +69,24 @@ impl State {
                 self.game, m.game
             ));
         }
-        check("RAM de travail", self.workram.len(), m.bus.workram.len())?;
-        check(
-            "tile RAM",
-            self.video.tileram.len(),
-            m.bus.video.tileram.len(),
-        )?;
-        check(
-            "text RAM",
-            self.video.textram.len(),
-            m.bus.video.textram.len(),
-        )?;
+        let video = m.hw.video();
+        check("RAM de travail", self.workram.len(), m.hw.workram().len())?;
+        check("tile RAM", self.video.tileram.len(), video.tileram.len())?;
+        check("text RAM", self.video.textram.len(), video.textram.len())?;
         check(
             "sprite RAM",
             self.video.spriteram.len(),
-            m.bus.video.spriteram.len(),
+            video.spriteram.len(),
         )?;
         check(
             "palette",
             self.video.paletteram.len(),
-            m.bus.video.paletteram.len(),
+            video.paletteram.len(),
         )?;
-        check("RAM son", self.sound.ram.len(), m.sound.io.ram.len())?;
+        self.hw.validate(&m.hw, self.sound_time)?;
         check("image", self.pixels.len(), WIDTH * HEIGHT)?;
         // La carte son suit le 68000 de très près : un grand écart ferait boucler la machine.
-        if self.sound_time.abs_diff(self.now) > CLOCK_16A.frame() || self.frame_start > self.now {
+        if self.sound_time.abs_diff(self.now) > m.clock().frame() || self.frame_start > self.now {
             return Err("savestate : horloges incohérentes".to_string());
         }
         Ok(())
@@ -131,19 +121,17 @@ impl Machine {
             .z80
             .save_state()
             .ok_or("savestate : Z80 en cours d'instruction")?;
-        let (i, d) = (self.bus.inputs, self.bus.dips);
+        let (i, d) = (self.hw.inputs(), self.hw.dips());
         Ok(State {
             game: self.game.to_string(),
             m68k: (r.d, r.a, r.usp, r.ssp, r.sr, r.pc, r.prefetch),
             z80,
-            sound_port: self.sound.port_state(),
-            sound_time: self.sound.time,
-            sound: self.sound.io.save_state(),
-            samples: self.sound.io.sample.save_state(),
-            workram: self.bus.workram.clone(),
-            video: self.bus.video.clone(),
-            ctl: self.bus.ctl,
-            ppi: self.bus.ppi.clone(),
+            sound_port: self.hw.sound_port(),
+            sound_time: self.hw.sound_time(),
+            hw: HwState::capture(&self.hw),
+            workram: self.hw.workram().to_vec(),
+            video: self.hw.video().clone(),
+            ctl: *self.hw.ctl(),
             inputs: [i.service, i.p1, i.p2, d.dsw1, d.dsw2],
             now: self.now,
             frame_start: self.frame_start,
@@ -184,20 +172,17 @@ impl Machine {
             prefetch,
         });
         self.z80.load_state(&s.z80);
-        self.sound.set_port_state(s.sound_port);
-        self.sound.time = s.sound_time;
-        self.sound.io.load_state(s.sound);
-        self.sound.io.sample.load_state(s.samples);
-        self.bus.workram = s.workram;
-        self.bus.video = s.video;
+        self.hw.set_sound_port(s.sound_port, s.sound_time);
+        s.hw.apply(&mut self.hw);
+        self.hw.set_workram(s.workram);
+        *self.hw.video_mut() = s.video;
         // le masque des couches est un réglage du débogueur, pas un état de la machine
-        let layer_mask = self.bus.ctl.layer_mask;
-        self.bus.ctl = s.ctl;
-        self.bus.ctl.layer_mask = layer_mask;
-        self.bus.ppi = s.ppi;
+        let layer_mask = self.hw.ctl().layer_mask;
+        *self.hw.ctl_mut() = s.ctl;
+        self.hw.ctl_mut().layer_mask = layer_mask;
         let [service, p1, p2, dsw1, dsw2] = s.inputs;
-        self.bus.inputs = InputState { service, p1, p2 };
-        self.bus.dips = Dips { dsw1, dsw2 };
+        self.hw.set_inputs(InputState { service, p1, p2 });
+        self.hw.set_dips(Dips { dsw1, dsw2 });
         self.now = s.now;
         self.frame_start = s.frame_start;
         self.frame = s.frame;

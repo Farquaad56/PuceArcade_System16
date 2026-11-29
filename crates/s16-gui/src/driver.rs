@@ -7,7 +7,7 @@ use puce_jamma::board::JammaBoard;
 use puce_jamma::driver::{BoardDriver, GameEntry, GameKind};
 use s16_cart::config::Config;
 use s16_cart::game::{load_game, supported_games};
-use s16_cart::romset::{find_set, RomSet};
+use s16_cart::romset::find_set;
 use s16_common::Board;
 
 use crate::board::S16Board;
@@ -17,11 +17,6 @@ pub struct S16Driver {
     /// Catalogue calculé une seule fois : le frontal appelle `games()` à chaque image
     /// tant que la liste des jeux est ouverte, et vérifier les CRC relit toutes les ROM.
     catalogue: OnceLock<Vec<GameEntry>>,
-}
-
-/// Cartes émulées pour l'instant : le System 16B arrive avec les cartes T700.
-fn playable(set: &RomSet) -> bool {
-    set.board == Board::System16A
 }
 
 impl S16Driver {
@@ -41,7 +36,7 @@ impl S16Driver {
             title: set.title.into(),
             parent: parent.into(),
             available: load_game(&self.cfg, name).is_ok(),
-            supported: playable(set),
+            supported: true,
             kind: GameKind::from_mame(parent, "Sega", set.title),
             system: match set.board {
                 Board::System16A => "System 16A",
@@ -75,7 +70,7 @@ impl BoardDriver for S16Driver {
 
     fn load(&self, name: &str) -> Result<Box<dyn JammaBoard>, String> {
         let known = supported_games().contains(&name);
-        if !known || !find_set(name).is_some_and(playable) {
+        if !known {
             return Err(format!("{name} : jeu non pris en charge"));
         }
         let game = load_game(&self.cfg, name).map_err(|e| format!("{name} : {e}"))?;
@@ -116,11 +111,11 @@ mod tests {
         assert!(g.iter().all(|e| !e.available));
         let b: Vec<&str> = g
             .iter()
-            .filter(|e| !e.supported)
+            .filter(|e| e.system == "System 16B")
             .map(|e| e.name.as_str())
             .collect();
         assert_eq!(b, ["shinobi5", "shinobi2d", "shinobi6"]);
-        assert!(g.iter().all(|e| e.supported == (e.system == "System 16A")));
+        assert!(g.iter().all(|e| e.supported));
         assert_eq!(g[0].kind, GameKind::Original);
         assert_eq!(d.default_game().as_deref(), Some("shinobi"));
         assert_eq!(d.saves_dir(), dir.join("saves"));

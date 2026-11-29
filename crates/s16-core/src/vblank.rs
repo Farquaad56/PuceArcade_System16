@@ -6,26 +6,27 @@ use s16_common::video::Framebuffer;
 use s16_gfx::mem::{Latch16B, VideoCtl, VideoMem};
 use s16_gfx::render::{render_frame, GfxRom};
 
-const IDENTITY_BANKS: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+/// Entrées du rendu d'une trame.
+pub struct Scene<'a> {
+    pub board: Board,
+    pub video: &'a VideoMem,
+    pub ctl: &'a VideoCtl,
+    pub latch: Latch16B,
+    pub tiles: &'a [u8],
+    pub sprites: &'a [u16],
+    pub sprite_banks: [u8; 16],
+}
 
 /// Exécute l'événement VBLANK : rendu puis IRQ4.
 /// Appelé une fois par trame quand now >= frame_start + vblank_offset.
-pub fn vblank_event(
-    fb: &mut Framebuffer,
-    video: &VideoMem,
-    ctl: &VideoCtl,
-    tiles: &[u8],
-    sprites: &[u16],
-    irq4: &mut bool,
-) {
-    // Ordre de MAME (segas16a.cpp screen_update_system16a) : rendu AVANT IRQ.
+pub fn vblank_event(fb: &mut Framebuffer, scene: &Scene, irq4: &mut bool) {
+    // Ordre de MAME (screen_update) : rendu AVANT IRQ.
     let rom = GfxRom {
-        tiles,
-        sprites,
-        // 16A : table identité (sega_16bit_sprite_device::device_start)
-        sprite_banks: IDENTITY_BANKS,
+        tiles: scene.tiles,
+        sprites: scene.sprites,
+        sprite_banks: scene.sprite_banks,
     };
-    render_frame(Board::System16A, video, ctl, &Latch16B::new(), &rom, fb);
+    render_frame(scene.board, scene.video, scene.ctl, &scene.latch, &rom, fb);
 
     // IRQ4 autovecteur : maintenue jusqu'à l'acquittement.
     *irq4 = true;
@@ -85,7 +86,16 @@ mod tests {
         let mut fb = s16_common::video::Framebuffer::new();
         let mut irq4 = false;
         let tiles = vec![0u8; 0x3_0000];
-        super::vblank_event(&mut fb, &video, &ctl, &tiles, &sprites, &mut irq4);
+        let scene = super::Scene {
+            board: s16_common::clock::Board::System16A,
+            video: &video,
+            ctl: &ctl,
+            latch: s16_gfx::mem::Latch16B::new(),
+            tiles: &tiles,
+            sprites: &sprites,
+            sprite_banks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        };
+        super::vblank_event(&mut fb, &scene, &mut irq4);
         assert_eq!(fb.pixels[320], 0x00f7_0000);
         assert!(irq4);
     }
@@ -114,7 +124,7 @@ mod tests {
         }
 
         // Counter at workram[0] should be ~10 (one increment per frame).
-        let counter = m.bus.workram[0];
+        let counter = m.hw.workram()[0];
         assert!(
             (9..=11).contains(&counter),
             "IRQ counter should be 10±1 after 10 frames, got {}",

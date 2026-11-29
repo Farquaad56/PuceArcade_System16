@@ -10,6 +10,7 @@ use puce_jamma::video::{Rotation, VideoInfo, VideoOut};
 use s16_cart::game::Game;
 use s16_cart::romset::RomSet;
 use s16_common::video::{HEIGHT, WIDTH};
+use s16_common::Board;
 use s16_common::Dips;
 use s16_core::machine::Machine;
 
@@ -47,6 +48,12 @@ fn dip_switches(dips: Dips) -> Vec<DipSwitch> {
         .collect()
 }
 
+/// Images par seconde de la carte mère.
+fn refresh_hz(board: Board) -> f64 {
+    let c = board.clock();
+    c.tick_hz as f64 / c.frame() as f64
+}
+
 /// Description du jeu pour le frontal.
 pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
     BoardInfo {
@@ -58,7 +65,7 @@ pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
         video: VideoInfo {
             width: WIDTH as u32,
             height: HEIGHT as u32,
-            refresh_hz: s16_core::FRAME_HZ,
+            refresh_hz: refresh_hz(set.board),
             aspect: (4, 3),
             rotation: Rotation::Rot0,
         },
@@ -123,7 +130,7 @@ impl JammaBoard for S16Board {
     }
 
     fn dips(&self) -> Vec<u8> {
-        let d = self.machine.bus.dips;
+        let d = self.machine.hw.dips();
         vec![d.dsw1, d.dsw2]
     }
 
@@ -200,7 +207,7 @@ pub(crate) mod tests {
         let mut j = JammaInputs::default();
         j.coins[0] = true;
         b.set_inputs(&j);
-        assert_eq!(b.machine.bus.inputs.service, 0xFE);
+        assert_eq!(b.machine.hw.inputs().service, 0xFE);
     }
 
     #[test]

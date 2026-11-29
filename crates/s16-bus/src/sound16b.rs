@@ -62,6 +62,13 @@ fn bank_offset(board: RomBoard16B, data: u8) -> usize {
     }
 }
 
+impl Sound16BState {
+    /// L'horloge du uPD7759 suit-elle l'instant `now` ? Un grand retard ferait boucler la carte.
+    pub fn is_coherent(&self, now: Tick) -> bool {
+        self.upd_clocks.abs_diff(now / CLOCK_16B.upd) <= 0x4000
+    }
+}
+
 impl Sound16B {
     pub fn new(rom: Vec<u8>, rom_board: RomBoard16B) -> Self {
         Self {
