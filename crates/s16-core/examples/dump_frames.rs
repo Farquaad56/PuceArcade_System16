@@ -1,6 +1,6 @@
-//! Dump Shinobi frames as PNG files for visual inspection.
-//! Usage: cargo run --release -p s16-core --example dump_frames [frames]
-//! Default: 300 frames, dumping every 30th frame.
+//! Dump frames as PNG files for visual inspection.
+//! Usage: cargo run --release -p s16-core --example dump_frames [frames] [game] [step]
+//! Defaults: 300 frames, shinobi, every 30th frame. Coin at frame 900, start at 960.
 
 use std::env;
 use std::path::Path;
@@ -19,27 +19,36 @@ fn main() {
     let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     let config_path = manifest_dir.join("../../s16.toml");
     let config = Config::load(&config_path).expect("Failed to load s16.toml");
-    let game = load_game(&config, "shinobi").expect("Failed to load shinobi game");
+    let name = args.get(2).map_or("shinobi", String::as_str);
+    let step: u64 = args.get(3).map_or(30, |s| s.parse().expect("Invalid step"));
+    let game = load_game(&config, name).expect("Failed to load game");
     let mut machine = Machine::new(game);
 
     // Create output directory
-    let out_dir = manifest_dir.join("../../target/frames/shinobi_dump");
+    let out_dir = manifest_dir.join(format!("../../target/frames/{name}_dump"));
     std::fs::create_dir_all(&out_dir).expect("Failed to create output directory");
 
-    println!(
-        "Running Shinobi for {} frames, dumping every 30th frame...",
-        total_frames
-    );
+    println!("Running {name} for {total_frames} frames, dumping every {step}th frame...");
 
     for frame in 1..=total_frames {
+        let mut service = 0xFF;
+        if (900..910).contains(&frame) {
+            service &= !0x01; // pièce 1
+        }
+        if (960..970).contains(&frame) {
+            service &= !0x10; // start 1
+        }
+        machine.set_inputs(s16_core::InputState {
+            service,
+            ..Default::default()
+        });
         machine.run_frame();
 
         if machine.cpu.is_halted() {
             panic!("Double fault detected at frame {}", frame);
         }
 
-        // Dump every 30th frame
-        if frame % 30 == 0 {
+        if frame % step == 0 {
             let path = out_dir.join(format!("f{:06}.png", frame));
             write_png(machine.framebuffer(), &path);
             println!("Dumped frame {} to {}", frame, path.display());

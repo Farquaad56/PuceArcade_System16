@@ -64,10 +64,23 @@ fn script(frame: u64) -> (InputState, JammaInputs) {
 #[test]
 #[ignore = "ROM commerciales (s16.toml)"]
 fn shinobi_through_the_contract_matches_the_machine() {
+    contract_matches_machine("shinobi", 60.0);
+}
+
+/// Le même bout en bout sur la version System 16B.
+#[test]
+#[ignore = "ROM commerciales (s16.toml)"]
+fn shinobi5_through_the_contract_matches_the_machine() {
+    contract_matches_machine("shinobi5", 6_293_700.0 / (400.0 * 262.0));
+}
+
+fn contract_matches_machine(name: &str, hz: f64) {
     let cfg = Config::load(Path::new("../../s16.toml")).expect("s16.toml");
-    let game = || load_game(&cfg, "shinobi").expect("ROM de shinobi");
+    let game = || load_game(&cfg, name).expect("ROM du jeu");
     let mut machine = Machine::new(game());
     let mut board: Box<dyn JammaBoard> = Box::new(S16Board::new(game()));
+    assert!((board.info().video.refresh_hz - hz).abs() < 1e-9);
+    assert!((machine.frame_hz() - hz).abs() < 1e-9);
     let (mut direct_audio, mut board_audio) = (Vec::new(), Vec::new());
     for frame in 0..900 {
         let (direct, jamma) = script(frame);
