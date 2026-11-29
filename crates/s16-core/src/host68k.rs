@@ -1,21 +1,19 @@
 //! Hôte 68000 pour System 16A : séparation CPU/hôte et implémentation du bus.
 //! spec: docs/ARCHITECTURE.md §Ordonnanceur
 
+use crate::machine::SoundBoard16A;
 use puce_m68k::bus::Bus;
 use puce_m68k::cpu::Cpu as Cpu68k;
 use puce_m68k::pins::Pins;
 use s16_bus::mainbus::{BusEffect, MainBus};
 use s16_bus::map16a::Bus16A;
-use s16_bus::sample_chip::NullSample;
-use s16_bus::sound16a::Sound16A;
-use s16_bus::soundboard::SoundBoard;
 use s16_common::clock::{Tick, CLOCK_16A};
 use s16_common::video::Framebuffer;
 
 /// Hôte 68000 : emprunte tout sauf le CPU lui-même.
 pub struct Host68k<'a> {
     pub bus: &'a mut Bus16A,
-    pub sound: &'a mut SoundBoard<Sound16A<NullSample>>,
+    pub sound: &'a mut SoundBoard16A,
     pub z80: &'a mut puce_z80::Cpu,
     pub now: &'a mut Tick,
     pub frame_start: &'a mut Tick,
