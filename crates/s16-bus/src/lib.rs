@@ -8,6 +8,7 @@ pub mod map16a;
 pub mod sample_chip;
 pub mod sound16a;
 pub mod soundboard;
+pub mod upd7751;
 
 #[cfg(test)]
 mod smoke {
