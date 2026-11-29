@@ -1,7 +1,9 @@
 # STATE — journal de passation (garder < 150 lignes ; au-delà, résumer les entrées anciennes)
 ## Phase courante
-P4 Intégration 16A. Prochaine carte : T402.
+P6 Interface. Prochaine carte : T600.
 ## Fait
+- (T508, Claude, 2026-11-29) s16-core state.rs : format S16S v1 (bincode borné, octets en trop refusés), validation avant application ;
+  reprise vérifiée sur shinobi (image, audio, état identiques sur 300 trames). SUITE : T600.
 - (correctif T205/T402, Claude, 2026-11-29) sprites 16A : vblank.rs passait des banques TOUTES À 0 (« identité » dans le commentaire),
   les ennemis des banques 1-7 étaient illisibles. draw_sprites_16a réécrit d'après MAME (adresses en wrapping, limite de largeur).
   Shinobi vérifié à l'œil avec les ROMs : attract, MISSION 1, niveau 1 jouable. PAS de comparaison avec des captures MAME.

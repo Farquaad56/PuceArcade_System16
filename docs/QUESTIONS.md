@@ -5,3 +5,4 @@
 - Q-WAIT : wait states 68000 non modélisés (Bus::wait_clocks = 0), comme MAME.
 - Q-FLIP : retournement d'écran traité en T800 seulement (Shinobi ne l'utilise qu'en meuble cocktail).
 - Q-PPI (résolue) : la spec 01 n' prévoyait que le mode 1 ; Shinobi programme le mode 2 (0xC0) : son muet. Corrigé d'après i8255.cpp.
+- Q-M68KSTATE (ouverte, limite connue) : l'état STOP du 68000 n'est pas dans CpuState de puce-m68k ; un savestate pris pendant un STOP reprend après l'instruction.
