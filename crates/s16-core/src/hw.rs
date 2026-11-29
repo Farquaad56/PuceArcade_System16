@@ -7,14 +7,18 @@ use s16_bus::mainbus::{BusEffect, MainBus};
 use s16_bus::map16a::Bus16A;
 use s16_bus::sound16a::Sound16A;
 use s16_bus::soundboard::SoundBoard;
+use s16_bus::special_io::{ExtraInputs, SpecialIo};
 use s16_bus::upd7751::Upd7751;
 use s16_cart::game::Game;
+use s16_cart::romset::{McuSim, Protection};
 use s16_common::clock::{Board, ClockSpec, CLOCK_16A, CLOCK_16B};
 use s16_common::input::{Dips, InputState};
 use s16_common::Tick;
 use s16_gfx::mem::{Latch16B, VideoCtl, VideoMem};
 
 use crate::board16b::Hw16B;
+use crate::mcu::Mcu;
+use crate::mcu16a::McuLines;
 
 /// Carte son 16A : Z80, YM2151 et uPD7751.
 pub type SoundBoard16A = SoundBoard<Sound16A<Upd7751>>;
@@ -26,6 +30,11 @@ const IDENTITY_BANKS: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 
 pub struct Hw16A {
     pub bus: Bus16A,
     pub sound: SoundBoard16A,
+    /// i8751 simulé, sur le jeu qui en a un.
+    pub sim: Option<McuSim>,
+    /// Microcontrôleur i8751 et les lignes qu'il commande.
+    pub mcu: Option<Box<Mcu>>,
+    pub lines: McuLines,
 }
 
 impl Hw16A {
@@ -33,6 +42,7 @@ impl Hw16A {
         let mut bus = Bus16A::new(0x40000);
         bus.load_rom(&game.maincpu);
         bus.cipher = Cipher::for_game(game);
+        bus.special = SpecialIo::new(game.set.controls);
         bus.dips = game.dips;
         // muet si le jeu n'a pas de uPD7751
         let samples = Upd7751::new(&game.upd7751, std::mem::take(&mut game.upd7751data));
@@ -40,6 +50,9 @@ impl Hw16A {
         Self {
             bus,
             sound: SoundBoard::new(sound, CLOCK_16A.z80),
+            sim: mcu_sim_of(game),
+            mcu: (!game.mcu.is_empty()).then(|| Box::new(Mcu::new(std::mem::take(&mut game.mcu)))),
+            lines: McuLines::default(),
         }
     }
 
@@ -51,6 +64,10 @@ impl Hw16A {
         self.bus.ctl.layer_mask = layer_mask;
         self.sound.reset();
         self.sound.io.reset();
+        if let Some(mcu) = &mut self.mcu {
+            mcu.reset();
+        }
+        self.lines = McuLines::default();
     }
 
     /// La NMI du Z80 suit le bit 7 du port C du PPI (active à 0).
@@ -58,7 +75,7 @@ impl Hw16A {
         self.sound.io.nmi = self.bus.ppi.port_c_out_public() & 0x80 == 0;
     }
 
-    fn write(&mut self, addr: u32, uds: bool, lds: bool, data: u16) {
+    pub(crate) fn write(&mut self, addr: u32, uds: bool, lds: bool, data: u16) {
         if let BusEffect::PpiWrite { .. } = self.bus.write16(addr, uds, lds, data) {
             // Le port A est le latch son (un changement de mode le remet à 0).
             self.sound.io.latch = self.bus.ppi.port_a();
@@ -75,6 +92,14 @@ impl Hw16A {
             self.bus.ppi.pc6_w(false);
             self.update_nmi();
         }
+    }
+}
+
+/// Le i8751 que le jeu demande de simuler.
+pub(crate) fn mcu_sim_of(game: &Game) -> Option<McuSim> {
+    match game.set.protection {
+        Protection::I8751Sim(kind) => Some(kind),
+        _ => None,
     }
 }
 
@@ -146,6 +171,10 @@ impl Hw {
 
     pub fn set_inputs(&mut self, inputs: InputState) {
         both!(self, h => h.bus.inputs = inputs)
+    }
+
+    pub fn set_extra_inputs(&mut self, extra: ExtraInputs) {
+        both!(self, h => h.bus.special.inputs = extra)
     }
 
     pub fn dips(&self) -> Dips {
@@ -234,21 +263,39 @@ impl Hw {
 
     /// Le 68000 est-il tenu en reset par le mapper ?
     pub fn cpu_held(&self) -> bool {
-        matches!(self, Hw::B(h) if h.cpu_held)
+        match self {
+            Hw::A(h) => h.lines.cpu_held,
+            Hw::B(h) => h.cpu_held,
+        }
+    }
+
+    /// Le microcontrôleur arrête-t-il le 68000 (entre deux instructions) ?
+    pub fn cpu_stalled(&self) -> bool {
+        matches!(self, Hw::B(h) if h.mcu.as_ref().is_some_and(|m| m.stall > 0))
+    }
+
+    /// La carte porte-t-elle un microcontrôleur ?
+    pub fn has_mcu(&self) -> bool {
+        both!(self, h => h.mcu.is_some())
+    }
+
+    /// Fait avancer le microcontrôleur jusqu'à `now`.
+    pub fn run_mcu(&mut self, now: Tick, vblank: bool) {
+        both!(self, h => h.run_mcu(now, vblank))
     }
 
     /// Consomme le front de relâche du reset.
     pub fn take_cpu_release(&mut self) -> bool {
         match self {
-            Hw::A(_) => false,
+            Hw::A(h) => std::mem::take(&mut h.lines.cpu_release),
             Hw::B(h) => std::mem::take(&mut h.cpu_release),
         }
     }
 
-    /// Niveau d'IRQ demandé par le mapper (0 : aucun).
+    /// Niveau d'IRQ demandé par le mapper (16B) ou par le microcontrôleur (16A) ; 0 : aucun.
     pub fn mapper_irq(&self) -> u8 {
         match self {
-            Hw::A(_) => 0,
+            Hw::A(h) => h.lines.irq,
             Hw::B(h) => h.mapper_irq,
         }
     }

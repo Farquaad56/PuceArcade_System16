@@ -12,13 +12,16 @@ impl Bus16B {
     /// Lecture E/S. `offset` = décalage en MOTS dans la région.
     pub(crate) fn io_read(&self, offset: u32) -> u16 {
         let o = offset & 0x1FFF;
+        if let Some(word) = self.special.read_16b(o, &self.inputs) {
+            return word;
+        }
         let byte = match o & 0x1800 {
             // Ports : SERVICE, P1, UNUSED, P2
             0x0800 => match o & 3 {
                 0 => self.inputs.service,
                 1 => self.inputs.p1,
                 3 => self.inputs.p2,
-                _ => 0xFF,
+                _ => self.special.inputs.unused,
             },
             // ordre inverse du 16A
             0x1000 if o & 1 == 1 => self.dips.dsw1,
@@ -35,6 +38,11 @@ impl Bus16B {
             self.ctl.display = data & 0x20 != 0;
         }
         BusEffect::None
+    }
+
+    /// Écriture d'un registre du mapper par le microcontrôleur.
+    pub fn mcu_write(&mut self, reg: u8, data: u8) -> BusEffect {
+        self.mapper_write(reg, data)
     }
 
     /// Écrit un registre du mapper et exécute les transferts de mots qu'il demande.

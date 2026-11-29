@@ -26,6 +26,8 @@ pub struct Game {
     pub upd7751data: Vec<u8>,
     /// Clé du 68000 chiffré (vide si le jeu n'en a pas).
     pub key: Vec<u8>,
+    /// Programme du microcontrôleur i8751 (vide si la carte n'en a pas).
+    pub mcu: Vec<u8>,
     /// Réglages DIP chargés de la configuration.
     pub dips: Dips,
 }
@@ -149,6 +151,34 @@ pub fn supported_games() -> &'static [&'static str] {
         "wrestwar1d",
         "wrestwar2",
         "wrestwar2d",
+        "passsht16a",
+        "passshta",
+        "passshtj",
+        "passshtad",
+        "passshtjd",
+        "sdi",
+        "sdia",
+        "defense",
+        "sdib",
+        "sdibl",
+        "dunkshot",
+        "dunkshota",
+        "dunkshoto",
+        "altbeast",
+        "altbeastj",
+        "altbeast6",
+        "ddux1",
+        "goldnaxe",
+        "goldnaxe2",
+        "tturfu",
+        "wrestwar",
+        "tturf",
+        "wb3",
+        "dumpmtmt",
+        "bodyslam",
+        "quartet",
+        "quarteta",
+        "quartet2",
     ]
 }
 
@@ -207,13 +237,22 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
     };
 
     let key = match set.protection {
-        Protection::None => Vec::new(),
+        Protection::None | Protection::I8751 | Protection::I8751Sim(_) => Vec::new(),
         Protection::Fd1089(_) | Protection::Fd1094 => {
             let region = set
                 .region("key")
                 .ok_or_else(|| CartError::Config(format!("{name}: région key manquante")))?;
             build_region(name, region, &src, cfg.allow_bad_crc)?
         }
+    };
+
+    let mcu = if set.protection == Protection::I8751 {
+        let region = set
+            .region("mcu")
+            .ok_or_else(|| CartError::Config(format!("{name}: région mcu manquante")))?;
+        build_region(name, region, &src, cfg.allow_bad_crc)?
+    } else {
+        Vec::new()
     };
 
     // DIPs : configuration prioritaire, sinon défauts MAME du jeu.
@@ -233,6 +272,7 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
         upd7751,
         upd7751data,
         key,
+        mcu,
         dips,
     })
 }

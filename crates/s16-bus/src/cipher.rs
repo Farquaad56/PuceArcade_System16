@@ -17,7 +17,7 @@ impl Cipher {
     pub fn for_game(game: &mut Game) -> Option<Self> {
         let key = std::mem::take(&mut game.key);
         match game.set.protection {
-            Protection::None => None,
+            Protection::None | Protection::I8751 | Protection::I8751Sim(_) => None,
             Protection::Fd1089(kind) => Fd1089::new(kind, key).map(Self::Fd1089),
             Protection::Fd1094 => Fd1094::new(key).map(|c| Self::Fd1094(Box::new(c))),
         }

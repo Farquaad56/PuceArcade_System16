@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(head, supported_games()[..5]);
         assert_eq!(g.len(), 184);
         assert!(g.iter().all(|e| !e.available));
-        assert_eq!(g.iter().filter(|e| e.supported).count(), 115);
+        assert_eq!(g.iter().filter(|e| e.supported).count(), 143);
         assert_eq!(g[0].kind, GameKind::Original);
         assert_eq!(d.default_game().as_deref(), Some("shinobi"));
         assert_eq!(d.saves_dir(), dir.join("saves"));
@@ -138,20 +138,20 @@ mod tests {
         let counts = ["System 16A", "System 16B", "System 16C"].map(count);
         assert_eq!(counts, [41, 141, 2]);
         let at = |n: &str| g.iter().position(|e| e.name == n).unwrap();
-        assert_eq!(at("dunkshota"), at("dunkshot") + 1);
-        assert_eq!(g[at("dunkshota")].parent, "dunkshot");
+        assert_eq!(at("quarteta"), at("quartet") + 1);
+        assert_eq!(g[at("quarteta")].parent, "quartet");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn a_present_but_unsupported_game_is_listed_and_not_loadable() {
         let (d, dir) = driver("uns");
-        std::fs::write(dir.join("goldnaxe.zip"), b"x").unwrap();
+        std::fs::write(dir.join("hwchamp.zip"), b"x").unwrap();
         let g = d.games();
-        let axe = g.iter().find(|e| e.name == "goldnaxe").unwrap();
-        assert!(axe.available && !axe.supported);
+        let champ = g.iter().find(|e| e.name == "hwchamp").unwrap();
+        assert!(champ.available && !champ.supported);
         assert_eq!(g.iter().filter(|e| e.available).count(), 1);
-        let err = d.load("goldnaxe").err().unwrap();
+        let err = d.load("hwchamp").err().unwrap();
         assert!(err.contains("non pris en charge"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
     }

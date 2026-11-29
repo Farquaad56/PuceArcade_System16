@@ -8,6 +8,9 @@ impl Bus16A {
     /// Lecture E/S. `offset` = décalage en OCTETS depuis 0xC40000, miroirs retirés.
     pub(crate) fn io_read(&self, offset: u32) -> u16 {
         let o = offset >> 1;
+        if let Some(word) = self.special.read_16a(o, self.ppi.port_b(), &self.inputs) {
+            return word;
+        }
         let byte = match o & 0x1800 {
             // PPI : registre o & 3
             0x0000 => self.ppi.read((o & 3) as u8),
@@ -16,7 +19,7 @@ impl Bus16A {
                 0 => self.inputs.service,
                 1 => self.inputs.p1,
                 3 => self.inputs.p2,
-                _ => 0xFF,
+                _ => self.special.inputs.unused,
             },
             // DSW1 ou DSW2 selon o & 1
             0x1000 if o & 1 == 0 => self.dips.dsw1,

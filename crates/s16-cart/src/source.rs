@@ -239,6 +239,7 @@ mod tests {
             alt_tiles: false,
             vertical: false,
             protection: crate::romset::Protection::None,
+            controls: crate::romset::Controls::Standard,
             regions: &[],
         }
     }

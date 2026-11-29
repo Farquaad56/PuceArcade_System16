@@ -14,6 +14,7 @@ use crate::cipher::Cipher;
 use crate::mainbus::{BusEffect, MainBus};
 use crate::mapper5195::Mapper;
 use crate::math5797::Math5797;
+use crate::special_io::SpecialIo;
 
 /// Cartes ROM prises en charge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -62,6 +63,7 @@ pub struct Bus16B {
     /// Puces de calcul de la carte 5797.
     pub math: Math5797,
     pub inputs: InputState,
+    pub special: SpecialIo,
     pub dips: Dips,
 }
 
@@ -77,6 +79,7 @@ impl Bus16B {
             mapper: Mapper::new(),
             math: Math5797::default(),
             inputs: InputState::default(),
+            special: SpecialIo::default(),
             dips: Dips {
                 dsw1: 0xFF,
                 dsw2: 0xFF,

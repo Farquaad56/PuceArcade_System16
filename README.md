@@ -4,10 +4,25 @@ CPU : [puce-m68k](https://github.com/Farquaad56/CPU-Motorola_68K_Crates_Rust), [
 frontal : [PuceArcade_JammaGui_Crates](https://github.com/Farquaad56/PuceArcade_JammaGui_Crates). Aucune ROM n'est fournie.
 ## Jeux
 La fenêtre « Jeux » liste les 184 jeux System 16 de MAME, étiquetés System 16A, 16B ou 16C, avec un filtre par système.
-**115 jeux jouables** (liste : `supported_games()` dans `crates/s16-cart/src/game.rs`) : ceux sans protection CPU ou
-protégés par un FD1089A/B ou un FD1094, à commandes standard, dont Shinobi, Golden Axe, Altered Beast, Alien Syndrome,
+**143 jeux jouables** (liste : `supported_games()` dans `crates/s16-cart/src/game.rs`) : ceux sans protection CPU ou
+protégés par un FD1089A/B, un FD1094 ou un microcontrôleur i8751, à commandes standard (plus Passing Shot 4 joueurs, SDI / Defense, Dunk Shot et Quartet), dont Shinobi, Golden Axe, Altered Beast, Alien Syndrome,
 Fantasy Zone, Tetris et Wonder Boy III (le suffixe `d` désigne une version déjà déchiffrée). Les autres sont affichés
-« non pris en charge » : protections i8751 / MC-8123, commandes spéciales, cartes bootleg ou System 16C.
+« non pris en charge » : protection MC-8123, autres commandes spéciales, cartes bootleg ou System 16C.
+
+### Commandes spéciales
+
+| Jeu | Commandes |
+|---|---|
+| SDI / Defense | directions : satellite ; boutons 3, 4, 5, 6 : viseur haut, bas, gauche, droite ; bouton 1 : tir |
+| Dunk Shot | directions : trackball du joueur ; boutons 1 et 2. Sur `dunkshota`, on rejoint avec le bouton 2 |
+| Passing Shot 4 joueurs | 4 manettes, boutons 1 à 4 |
+| Quartet (`quartet`, `quarteta`) | 4 manettes à 2 boutons ; chaque joueur entre avec sa propre pièce (1 à 4) |
+
+Tough Turf (`tturf`), Wonder Boy III (`wb3`) et Dump Matsumoto utilisent, comme dans MAME, une simulation
+de leur i8751.
+
+Les joueurs 3 et 4 n'ont pas de touches par défaut : les attribuer dans l'écran des commandes, ou
+brancher des manettes. La souris ne pilote pas encore les trackballs.
 
 ## Démarrer
 1. Copier les ROMs : `powershell scripts/copy_roms.ps1` (voir docs/ROMS.md) puis `python tools/check_roms.py`.

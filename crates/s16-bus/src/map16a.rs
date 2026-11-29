@@ -4,6 +4,7 @@
 use crate::cipher::Cipher;
 use crate::i8255::Ppi;
 use crate::mainbus::{BusEffect, MainBus};
+use crate::special_io::SpecialIo;
 use s16_common::{Dips, InputState};
 use s16_gfx::mem::{VideoCtl, VideoMem};
 
@@ -16,6 +17,7 @@ pub struct Bus16A {
     pub video: VideoMem,
     pub ctl: VideoCtl,
     pub inputs: InputState,
+    pub special: SpecialIo,
     pub dips: Dips,
     pub ppi: Ppi,
 }
@@ -30,6 +32,7 @@ impl Bus16A {
             video: VideoMem::new(),
             ctl: VideoCtl::new(),
             inputs: InputState::default(),
+            special: SpecialIo::default(),
             dips: Dips {
                 dsw1: 0xFF,
                 dsw2: 0xFC,

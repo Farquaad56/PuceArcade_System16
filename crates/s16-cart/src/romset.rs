@@ -58,6 +58,34 @@ pub enum Protection {
     None,
     Fd1089(Fd1089Kind),
     Fd1094,
+    /// 68000 en clair, microcontrôleur i8751 sur la carte.
+    I8751,
+    /// i8751 remplacé par une simulation, comme dans MAME.
+    I8751Sim(McuSim),
+}
+
+/// Jeux dont le i8751 est simulé.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum McuSim {
+    ToughTurf,
+    WonderBoy3,
+    DumpMatsumoto,
+}
+
+/// Panneau de commandes. `Standard` : manche et 3 boutons.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Controls {
+    Standard,
+    /// Passing Shot 4 joueurs, 16A : un seul port lu à tour de rôle.
+    PassingShot16A,
+    /// Passing Shot 4 joueurs, 16B : un port par joueur.
+    PassingShotJ,
+    /// SDI / Defense : manche, trackball et un bouton.
+    Sdi,
+    /// Dunk Shot : un trackball et deux boutons par joueur.
+    DunkShot,
+    /// Quartet : quatre manettes à deux boutons, une pièce et un service chacune.
+    Quartet,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,6 +102,7 @@ pub struct RomSet {
     /// Écran vertical (MAME ROT270).
     pub vertical: bool,
     pub protection: Protection,
+    pub controls: Controls,
     pub regions: &'static [Region],
 }
 

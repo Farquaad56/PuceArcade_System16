@@ -7,13 +7,18 @@ use s16_bus::mainbus::{BusEffect, MainBus};
 use s16_bus::map16b::{Bus16B, RomBoard16B};
 use s16_bus::sound16b::Sound16B;
 use s16_bus::soundboard::SoundBoard;
+use s16_bus::special_io::SpecialIo;
 use s16_cart::game::Game;
+use s16_cart::romset::McuSim;
 use s16_cart::romset::RomBoard;
 use s16_common::clock::{CLOCK_16B, LATCH_LINE_16B};
 use s16_common::Tick;
 use s16_gfx::mem::Latch16B;
 use s16_gfx::sprites16b::{SPRITE_BANKS_5358, SPRITE_BANKS_ID};
 use s16_gfx::tilemap16b::latch_16b;
+
+use crate::hw::mcu_sim_of;
+use crate::mcu::Mcu;
 
 /// Carte son 16B : Z80, YM2151 et uPD7759.
 pub type SoundBoard16B = SoundBoard<Sound16B>;
@@ -32,6 +37,10 @@ pub struct Hw16B {
     pub cpu_release: bool,
     /// Niveau d'IRQ demandé par le registre 4 (0 : aucun), tenu jusqu'à l'acquittement.
     pub mapper_irq: u8,
+    /// Microcontrôleur i8751, sur les jeux qui en ont un.
+    pub mcu: Option<Box<Mcu>>,
+    /// i8751 simulé, sur les jeux qui en ont un.
+    pub sim: Option<McuSim>,
 }
 
 impl Hw16B {
@@ -47,8 +56,10 @@ impl Hw16B {
         let mut bus = Bus16B::new(std::mem::take(&mut game.maincpu), rom_board);
         bus.dips = game.dips;
         bus.cipher = Cipher::for_game(game);
+        bus.special = SpecialIo::new(game.set.controls);
         let sound = Sound16B::new(std::mem::take(&mut game.soundcpu), rom_board);
         Self {
+            sim: mcu_sim_of(game),
             bus,
             sound: SoundBoard::new(sound, CLOCK_16B.z80),
             latch: Latch16B::new(),
@@ -56,6 +67,7 @@ impl Hw16B {
             cpu_held: false,
             cpu_release: false,
             mapper_irq: 0,
+            mcu: (!game.mcu.is_empty()).then(|| Box::new(Mcu::new(std::mem::take(&mut game.mcu)))),
         }
     }
 
@@ -80,11 +92,20 @@ impl Hw16B {
         self.cpu_held = false;
         self.cpu_release = false;
         self.mapper_irq = 0;
+        if let Some(mcu) = &mut self.mcu {
+            mcu.reset();
+        }
     }
 
     /// Écriture du 68000 et exécution de son effet.
     pub fn write(&mut self, addr: u32, uds: bool, lds: bool, data: u16) {
-        match self.bus.write16(addr, uds, lds, data) {
+        let effect = self.bus.write16(addr, uds, lds, data);
+        self.apply(effect);
+    }
+
+    /// Effet sur la carte d'une écriture du 68000 ou du microcontrôleur.
+    pub(crate) fn apply(&mut self, effect: BusEffect) {
+        match effect {
             BusEffect::SoundCmd(value) => {
                 self.sound.io.latch = value;
                 self.sound.io.irq = true;

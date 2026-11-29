@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use s16_core::controls::{ControlMapper, Controls, Panel};
 use s16_core::machine::Machine;
 use s16_core::{load_game, Config, InputState};
 
@@ -32,6 +33,22 @@ fn inputs(frame: u64, play: bool) -> InputState {
     i
 }
 
+/// Même scénario que `inputs`, pour un panneau à commandes spéciales.
+fn panel(frame: u64, play: bool, controls: Controls) -> Panel {
+    let std = inputs(frame, play);
+    let held = |byte: u8, bit: u8| byte & bit == 0;
+    let mut p = Panel::default();
+    p.coins[0] = held(std.service, 0x01);
+    let pad = &mut p.players[0];
+    pad.start = held(std.service, 0x10);
+    pad.buttons[0] = held(std.p1, 0x02);
+    pad.buttons[1] = held(std.p1, 0x04);
+    pad.right = held(std.p1, 0x40);
+    // SDI : le viseur est sur les boutons 3 à 6
+    pad.buttons[5] = controls == Controls::Sdi && pad.right;
+    p
+}
+
 struct Run {
     shots: Vec<Vec<u32>>,
     peak: [f32; 2],
@@ -40,6 +57,8 @@ struct Run {
 
 fn run(cfg: &Config, name: &str, play: bool) -> Result<Run, String> {
     let game = load_game(cfg, name).map_err(|e| e.to_string())?;
+    let controls = game.set.controls;
+    let mut mapper = ControlMapper::new(controls, game.set.board);
     let mut m = Machine::new(game);
     let mut r = Run {
         shots: Vec::new(),
@@ -47,7 +66,13 @@ fn run(cfg: &Config, name: &str, play: bool) -> Result<Run, String> {
         colours: 0,
     };
     for frame in 1..=SHOTS[SHOTS.len() - 1] {
-        m.set_inputs(inputs(frame, play));
+        match mapper.map(&panel(frame, play, controls)) {
+            Some((ports, extra)) => {
+                m.set_inputs(ports);
+                m.set_extra_inputs(extra);
+            }
+            None => m.set_inputs(inputs(frame, play)),
+        }
         m.run_frame();
         let audio = m.take_audio();
         let half = usize::from(frame > 900);

@@ -62,6 +62,7 @@ pub fn synthetic_game(program: &[u8]) -> s16_cart::game::Game {
         upd7751,
         upd7751data,
         key: Vec::new(),
+        mcu: Vec::new(),
         dips: Dips {
             dsw1: 0xFF,
             dsw2: 0xFC,

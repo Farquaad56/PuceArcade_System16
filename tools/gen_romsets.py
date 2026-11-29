@@ -12,7 +12,8 @@ SETS = {
         fantzone1 fantzonepr wb31d wb35d tetrisd tetris3d
         afighter alexkidd1 aliensyn2 aliensynjo wb35 afighterc afighterd aliensyn5 fantzonee
         timescan1
-        shinobi1 tetris tetris3 wb31""".split(),
+        shinobi1 tetris tetris3 wb31 passsht16a sdi sdia dumpmtmt
+        bodyslam quartet quarteta quartet2""".split(),
     "segas16b.cpp": """shinobi5 shinobi2d shinobi6 aliensyn aurail bayroute1 riotcity timescan
         fantzoneta fpointd fpoint1d tetris2d tetris1d dduxd dduxjd altbeast5d altbeastj3d aurail1d
         aurailjd mvpjd cottond cottonud cottonjad cottonjd bayrouted bayroutejd sonicbomd ryukyud
@@ -21,7 +22,10 @@ SETS = {
         wrestwar1d eswatd eswatud eswatjd goldnaxe1d goldnaxeud mvpd toryumon ultracin
         altbeast5 altbeastj3 altbeastj1 bayroute bayroutej bullet cotton cottonu cottonj cottonja ddux dduxj
         eswat eswatu eswatj eswatj1 fpoint fpoint1 goldnaxeu goldnaxej goldnaxe3 goldnaxe1 mvp mvpj passsht
-        ryukyu ryukyua shinobi2 sonicbom tetris2 tetris1 wb34 wb33 wb32 wrestwar2 wrestwar1""".split(),
+        ryukyu ryukyua shinobi2 sonicbom tetris2 tetris1 wb34 wb33 wb32 wrestwar2 wrestwar1
+        altbeast altbeastj altbeast6
+        ddux1 goldnaxe goldnaxe2 tturfu wrestwar tturf wb3
+        passshta passshtj passshtad passshtjd defense sdib sdibl dunkshot dunkshota dunkshoto""".split(),
 }
 # init MAME -> (carte ROM, décodage de tuiles « alternatif »)
 INITS_16B = {
@@ -31,15 +35,35 @@ INITS_16B = {
     "init_generic_5704": ("B5704", False),
     "init_generic_5797": ("B5797", False),
     "init_timescan_5358_small": ("B5358Small", True),
+    "init_passshtj_5358": ("B5358", False),
+    "init_sdi_5358_small": ("B5358Small", False),
+    "init_defense_5358_small": ("B5358Small", False),
+    "init_dunkshot_5358_small": ("B5358Small", True),
+    "init_tturf_5704": ("B5704", False),
+    "init_wb3_5704": ("B5704", False),
+}
+# init MAME -> i8751 que MAME simule au lieu de l'exécuter
+SIMULATIONS = {
+    "init_tturf_5704": "ToughTurf", "init_wb3_5704": "WonderBoy3",
+    "init_dumpmtmt": "DumpMatsumoto",
 }
 REGION_ALIAS = {"gfx1": "tiles", "maincpu:key": "key"}
-# Régions inutilisées par l'émulation (PAL, MCU, échantillons de prototype).
+# Régions inutilisées (PAL, échantillons de prototype ; MCU sauf pour un i8751 émulé).
 IGNORED_REGIONS = {"plds", "mcu", "samples"}
 NUM = lambda s: int(s.strip(), 0)
 
 # sous-chaîne du nom de machine MAME -> protection du 68000
 PROTECTIONS = (("fd1089a", "Fd1089(Fd1089Kind::A)"), ("fd1089b", "Fd1089(Fd1089Kind::B)"),
-               ("fd1094", "Fd1094"))
+               ("fd1094", "Fd1094"), ("i8751", "I8751"))
+
+# init MAME -> panneau de commandes (les autres : Standard)
+# ports MAME -> panneau, quand l'init est commune
+PORT_CONTROLS = {"quartet": "Quartet"}
+CONTROLS = {
+    "init_passsht16a": "PassingShot16A", "init_passshtj_5358": "PassingShotJ",
+    "init_sdi": "Sdi", "init_sdi_5358_small": "Sdi", "init_defense_5358_small": "Sdi",
+    "init_dunkshot_5358_small": "DunkShot",
+}
 
 def generate_fd1089_tables():
     """Tables constantes de fd1089.cpp (recopiées par programme)."""
@@ -66,7 +90,7 @@ def generate_fd1089_tables():
 def strip_comments(text):
     return "\n".join(l.split("//")[0] for l in re.sub(r"/\*.*?\*/", "", text, flags=re.S).split("\n"))
 
-def parse_roms(name, body):
+def parse_roms(name, body, with_mcu=False):
     """Régions d'un bloc ROM_START ; toute ligne inconnue arrête la génération."""
     regs, last, skip = [], None, False
     for raw in strip_comments(body).split("\n"):
@@ -75,7 +99,7 @@ def parse_roms(name, body):
             continue
         r = re.match(r'ROM_REGION(?:16_BE)?\(\s*(\w+)\s*,\s*"([\w:]+)"', line)
         if r:
-            skip = r[2] in IGNORED_REGIONS
+            skip = r[2] in IGNORED_REGIONS and not (with_mcu and r[2] == "mcu")
             if not skip:
                 regs.append({"name": REGION_ALIAS.get(r[2], r[2]), "size": NUM(r[1]), "loads": []})
             continue
@@ -116,24 +140,31 @@ def read_ref(file):
 def generate():
     out = ["// FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.",
            "// Source : ref/mame-sega/segas16a.cpp et segas16b.cpp (MAME 0.287, BSD-3-Clause).",
-           "use crate::romset::{Fd1089Kind, Load, Protection, Region, RomBoard, RomSet};",
+           "use crate::romset::{",
+           "    Controls, Fd1089Kind, Load, McuSim, Protection, Region, RomBoard, RomSet,",
+           "};",
            "use s16_common::Board;", "",
            "pub static SETS: &[RomSet] = &["]
     for file, names in SETS.items():
         bodies, games = parse(read_ref(file))
         for name in names:
-            game, regions = games[name], parse_roms(name, bodies[name])
+            game = games[name]
+            sim = SIMULATIONS.get(game["init"])
+            regions = parse_roms(name, bodies[name], "i8751" in game["machine"] and not sim)
             is_a = file == "segas16a.cpp"
             board = "System16A" if is_a else "System16B"
             rom_board, alt = ("None", False) if is_a else INITS_16B[game["init"]]
             mcu = any(r["name"] == "upd7751" for r in regions) and "no7751" not in game["machine"]
             protection = next((rust for mame, rust in PROTECTIONS if mame in game["machine"]), "None")
+            if sim:
+                protection = f"I8751Sim(McuSim::{sim})"
             par = f'Some("{game["parent"]}")' if game["parent"] else "None"
             vertical = game["rot"] == "ROT270"
             out += ["    RomSet {", f'        name: "{name}",', f"        parent: {par},", f'        title: "{game["title"]}",',
                     f"        board: Board::{board},", f"        rom_board: RomBoard::{rom_board},",
                     f"        has_upd7751: {str(mcu).lower()},", f"        alt_tiles: {str(alt).lower()},",
-                    f"        vertical: {str(vertical).lower()},", f"        protection: Protection::{protection},", "        regions: &["]
+                    f"        vertical: {str(vertical).lower()},", f"        protection: Protection::{protection},",
+                    f"        controls: Controls::{PORT_CONTROLS.get(game['ports']) or CONTROLS.get(game['init'], 'Standard')},", "        regions: &["]
             for reg in regions:
                 out += ["            Region {", f'                name: "{reg["name"]}",', f'                size: 0x{reg["size"]:X},', "                loads: &["]
                 for ld in reg["loads"]:

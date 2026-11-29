@@ -17,10 +17,12 @@ pub mod map16a;
 pub mod map16b;
 pub mod mapper5195;
 pub mod math5797;
+pub mod mcs51;
 pub mod sample_chip;
 pub mod sound16a;
 pub mod sound16b;
 pub mod soundboard;
+pub mod special_io;
 pub mod upd7751;
 
 #[cfg(test)]

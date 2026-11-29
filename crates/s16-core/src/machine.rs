@@ -3,6 +3,7 @@
 
 use puce_m68k::cpu::Cpu as Cpu68k;
 use puce_z80::Cpu as CpuZ80;
+use s16_bus::special_io::ExtraInputs;
 use s16_common::clock::{Board, ClockSpec, Tick};
 use s16_common::input::{Dips, InputState};
 use s16_common::video::Framebuffer;
@@ -147,6 +148,11 @@ impl Machine {
     /// Set input state and propagate to bus.
     pub fn set_inputs(&mut self, i: InputState) {
         self.hw.set_inputs(i);
+    }
+
+    /// Ports et compteurs propres aux jeux à commandes spéciales (voir `controls`).
+    pub fn set_extra_inputs(&mut self, extra: ExtraInputs) {
+        self.hw.set_extra_inputs(extra);
     }
 
     /// Set DIP switches.

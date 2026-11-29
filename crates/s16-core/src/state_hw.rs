@@ -15,6 +15,8 @@ use s16_gfx::mem::Latch16B;
 use serde::{Deserialize, Serialize};
 
 use crate::hw::Hw;
+use crate::mcu::McuState;
+use crate::mcu16a::McuLines;
 use crate::state::check;
 
 #[derive(Serialize, Deserialize)]
@@ -37,14 +39,32 @@ pub(crate) enum HwState {
     B5797(Box<HwState>, Math5797),
     /// 68000 FD1094 : l'état de la carte et celui de la puce (variante ajoutée en fin).
     Fd1094(Box<HwState>, Fd1094State),
+    /// Carte avec microcontrôleur i8751 (variante ajoutée en fin).
+    Mcu(Box<HwState>, McuState),
+    /// Carte 16A avec i8751 : la puce et les lignes qu'elle commande (variante ajoutée en fin).
+    Mcu16A(Box<HwState>, McuState, McuLines),
 }
 
 impl HwState {
     pub(crate) fn capture(hw: &Hw) -> Self {
-        let board = Self::capture_math(hw);
+        let board = Self::capture_mcu(hw);
         match hw.cipher().and_then(Cipher::saved_state) {
             Some(chip) => HwState::Fd1094(Box::new(board), chip),
             None => board,
+        }
+    }
+
+    fn capture_mcu(hw: &Hw) -> Self {
+        let base = Self::capture_math(hw);
+        match hw {
+            Hw::B(h) => match &h.mcu {
+                Some(mcu) => HwState::Mcu(Box::new(base), mcu.save_state()),
+                None => base,
+            },
+            Hw::A(h) => match &h.mcu {
+                Some(mcu) => HwState::Mcu16A(Box::new(base), mcu.save_state(), h.lines),
+                None => base,
+            },
         }
     }
 
@@ -78,6 +98,14 @@ impl HwState {
     /// Même carte mère, RAM du Z80 de la bonne taille et horloges plausibles.
     pub(crate) fn validate(&self, hw: &Hw, sound_time: Tick) -> Result<(), String> {
         match (self, hw) {
+            (HwState::Mcu(base, state), Hw::B(h)) if h.mcu.is_some() => {
+                check_mcu(state, hw, sound_time)?;
+                base.validate(hw, sound_time)
+            }
+            (HwState::Mcu16A(base, state, _), Hw::A(h)) if h.mcu.is_some() => {
+                check_mcu(state, hw, sound_time)?;
+                base.validate(hw, sound_time)
+            }
             (HwState::Fd1094(base, _), _)
                 if hw.cipher().and_then(Cipher::saved_state).is_some() =>
             {
@@ -110,12 +138,33 @@ impl HwState {
             }
             return base.apply(hw);
         }
+        if let HwState::Mcu(base, state) = self {
+            if let Hw::B(h) = hw {
+                if let Some(mcu) = &mut h.mcu {
+                    mcu.load_state(state);
+                }
+            }
+            return base.apply(hw);
+        }
+        if let HwState::Mcu16A(base, state, lines) = self {
+            if let Hw::A(h) = hw {
+                if let Some(mcu) = &mut h.mcu {
+                    mcu.load_state(state);
+                }
+                h.lines = lines;
+            }
+            return base.apply(hw);
+        }
         if let HwState::B5797(base, math) = self {
             if let Hw::B(h) = hw {
                 h.bus.math = math;
             }
             return base.apply(hw);
         }
+        self.apply_board(hw)
+    }
+
+    fn apply_board(self, hw: &mut Hw) {
         match (self, hw) {
             (
                 HwState::A {
@@ -148,6 +197,15 @@ impl HwState {
             // exclu par `validate`
             _ => {}
         }
+    }
+}
+
+/// La puce suit la carte son de très près.
+fn check_mcu(state: &McuState, hw: &Hw, sound_time: Tick) -> Result<(), String> {
+    if state.chip.is_coherent() && state.time.abs_diff(sound_time) < hw.clock().line {
+        Ok(())
+    } else {
+        Err("savestate : microcontrôleur incohérent".to_string())
     }
 }
 

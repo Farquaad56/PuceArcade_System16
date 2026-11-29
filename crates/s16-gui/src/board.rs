@@ -8,17 +8,19 @@ use puce_jamma::dips::{DipBank, DipSetting, DipSwitch};
 use puce_jamma::inputs::JammaInputs;
 use puce_jamma::video::{Rotation, VideoInfo, VideoOut};
 use s16_cart::game::Game;
-use s16_cart::romset::RomSet;
+use s16_cart::romset::{Controls, RomSet};
 use s16_common::video::{HEIGHT, WIDTH};
 use s16_common::Board;
 use s16_common::Dips;
+use s16_core::controls::ControlMapper;
 use s16_core::machine::Machine;
 
-use crate::inputs::to_s16_inputs;
+use crate::inputs::{to_panel, to_s16_inputs};
 
 pub struct S16Board {
     pub machine: Machine,
     info: BoardInfo,
+    mapper: ControlMapper,
 }
 
 /// Les deux bancs de DIP : 0 = DSW1 (monnayeurs), 1 = DSW2 (jeu).
@@ -54,14 +56,27 @@ fn refresh_hz(board: Board) -> f64 {
     c.tick_hz as f64 / c.frame() as f64
 }
 
+/// Nombre de joueurs et de boutons du panneau.
+fn panel_size(controls: Controls) -> (u8, u8) {
+    match controls {
+        Controls::Standard => (2, 3),
+        Controls::PassingShot16A | Controls::PassingShotJ => (4, 4),
+        // tir, puis le viseur sur les boutons 3 à 6
+        Controls::Sdi => (2, 6),
+        Controls::DunkShot => (4, 2),
+        Controls::Quartet => (4, 2),
+    }
+}
+
 /// Description du jeu pour le frontal.
 pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
+    let (players, buttons) = panel_size(set.controls);
     BoardInfo {
         system: "Sega System 16".into(),
         name: set.name.into(),
         title: set.title.into(),
-        players: 2,
-        buttons: 3,
+        players,
+        buttons,
         video: VideoInfo {
             width: WIDTH as u32,
             height: HEIGHT as u32,
@@ -86,14 +101,16 @@ pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
             })
             .collect(),
         dips: dip_switches(set.name, dips),
-        has_analog: false,
+        has_analog: matches!(set.controls, Controls::Sdi | Controls::DunkShot),
     }
 }
 
 impl S16Board {
     pub fn new(game: Game) -> S16Board {
         let info = board_info(game.set, game.dips);
+        let mapper = ControlMapper::new(game.set.controls, game.set.board);
         S16Board {
+            mapper,
             machine: Machine::new(game),
             info,
         }
@@ -107,6 +124,7 @@ impl JammaBoard for S16Board {
 
     /// Reset de la machine ; les DIP en cours sont conservés.
     fn reset(&mut self) {
+        self.mapper.reset();
         self.machine.reset();
     }
 
@@ -131,7 +149,13 @@ impl JammaBoard for S16Board {
     }
 
     fn set_inputs(&mut self, inputs: &JammaInputs) {
-        self.machine.set_inputs(to_s16_inputs(inputs));
+        match self.mapper.map(&to_panel(inputs)) {
+            Some((ports, extra)) => {
+                self.machine.set_inputs(ports);
+                self.machine.set_extra_inputs(extra);
+            }
+            None => self.machine.set_inputs(to_s16_inputs(inputs)),
+        }
     }
 
     fn dips(&self) -> Vec<u8> {

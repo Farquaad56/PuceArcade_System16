@@ -66,6 +66,7 @@ mod tests {
             soundcpu,
             upd7751: Vec::new(),
             upd7751data: Vec::new(),
+            mcu: Vec::new(),
             key: Vec::new(),
             dips: Dips {
                 dsw1: 0xFF,

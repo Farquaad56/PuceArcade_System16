@@ -85,6 +85,11 @@ impl Host68k<'_> {
             alt_tiles: self.alt_tiles,
         };
         vblank_event(self.fb, &scene, self.irq4);
+        self.hw.run_mcu_sim();
+        // avec un i8751, le VBLANK n'interrompt que lui : le 68000 attend sa demande
+        if self.hw.has_mcu() {
+            *self.irq4 = false;
+        }
     }
 }
 
@@ -138,6 +143,7 @@ impl Bus for Host68k<'_> {
             self.render();
             *self.vblank_done = true;
         }
+        self.hw.run_mcu(*self.now, *self.vblank_done);
         // 16B : registres de défilement verrouillés à la ligne 261.
         self.hw.latch_event(*self.now, *self.frame_start);
 

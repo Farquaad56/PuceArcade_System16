@@ -4,6 +4,7 @@
 use puce_jamma::inputs::{JammaInputs, PlayerControls};
 use puce_jamma::util::active_low;
 use s16_common::input::InputState;
+use s16_core::controls::{Pad, Panel};
 
 /// Octet d'un joueur. Comme MAME : bouton JAMMA 1 = BUTTON1 (bit 1), 2 = BUTTON2 (bit 2),
 /// 3 = BUTTON3 (bit 0). Le bit 3 n'est pas câblé (toujours à 1).
@@ -34,6 +35,24 @@ pub fn to_s16_inputs(j: &JammaInputs) -> InputState {
     }
 }
 
+/// Panneau neutre pour les jeux à commandes spéciales (`s16_core::controls`).
+pub fn to_panel(j: &JammaInputs) -> Panel {
+    Panel {
+        players: j.players.map(|p| Pad {
+            up: p.up,
+            down: p.down,
+            left: p.left,
+            right: p.right,
+            buttons: p.buttons,
+            start: p.start,
+        }),
+        coins: j.coins,
+        test: j.test,
+        service: j.service,
+        motion: j.analog,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -53,6 +72,18 @@ mod tests {
         j.players[0].left = true;
         let s = to_s16_inputs(&j);
         assert_eq!((s.p1, s.p2, s.service), (!0x02 & !0x80, 0xFF, 0xFF));
+    }
+
+    #[test]
+    fn the_panel_keeps_every_player_and_the_analog_motion() {
+        let mut j = JammaInputs::default();
+        j.players[3].buttons[5] = true;
+        j.players[2].start = true;
+        j.coins[1] = true;
+        j.analog = [1, -2, 3, -4];
+        let p = to_panel(&j);
+        assert!(p.players[3].buttons[5] && p.players[2].start && p.coins[1]);
+        assert_eq!(p.motion, [1, -2, 3, -4]);
     }
 
     #[test]

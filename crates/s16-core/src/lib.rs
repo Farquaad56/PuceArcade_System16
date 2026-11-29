@@ -12,10 +12,14 @@ pub use s16_common::video::Framebuffer;
 pub const FRAME_HZ: f64 = 60.0;
 
 pub mod board16b;
+pub mod controls;
 pub mod debug;
 pub mod host68k;
 pub mod hw;
 pub mod machine;
+pub mod mcu;
+pub mod mcu16a;
+pub mod mcu_sim;
 pub mod sched;
 pub mod state;
 mod state_hw;

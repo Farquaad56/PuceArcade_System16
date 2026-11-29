@@ -2,6 +2,31 @@
 ## Phase courante
 Projet terminé : les 58 cartes sont faites. Restent les vérifications listées dans docs/QUESTIONS.md.
 ## Fait
+- (les 12 autres jeux i8751, Claude, 2026-11-29) 143 jeux jouables. 16B vrai MCU : ddux1, goldnaxe, goldnaxe2, tturfu,
+  wrestwar (aucun code nouveau). Simulés comme MAME (s16-core/mcu_sim.rs, Protection::I8751Sim) : tturf, wb3 (MCU
+  jamais lu), dumpmtmt. 16A vrai MCU (s16-core/mcu16a.rs ; sauvegarde HwState::Mcu16A) : bodyslam, quartet, quarteta,
+  quartet2. Commandes Controls::Quartet (4 pièces dans Panel). Lecture ROM par le MCU (modes 5-7) : octets de chaque mot
+  échangés, déduit de MAME. Deux défauts du cœur MCS-51 corrigés : MOVX @Ri met P2 en poids fort ; P3.2 / P3.3
+  suivent INT0 / INT1 (sans cela le chrono de bodyslam restait à 3:00).
+  VÉRIFIÉ : essai de fumée ; partie de 12 000 images des 12 jeux, captures regardées ; tturf identique à tturfu et
+  quartet2 à quartet2a en jeu ; chrono de bodyslam proche de celui simulé de dumpmtmt ; non-régression (fumée) des 143 jeux OK ; longue partie altbeast / altbeast5d refaite après les corrections.
+  NON VÉRIFIÉ : fins de niveau, quartet à plusieurs, sauvegarde sur vraie ROM (tests synthétiques), écoute, comparaison MAME.
+- (i8751 d'Altered Beast, Claude, 2026-11-29) 131 jeux jouables : + altbeast, altbeastj, altbeast6. Cœur MCS-51 écrit
+  d'après le jeu d'instructions Intel (s16-bus/mcs51/ ; aucune source MAME du mcs51 dans ref/, donc pas d'oracle : tests
+  ciblés et table des durées ; port série et comptage sur broches non émulés). Câblage de segas16b.cpp (s16-core/mcu.rs) :
+  XDATA 00-1F = 315-5195, P1 lu = port SERVICE, écriture de P1 = 68000 arrêté 20 000 horloges, INT0 = VBLANK, 8 MHz / 12.
+  Le 68000 ne reçoit plus d'IRQ4 du VBLANK : seul le microcontrôleur la demande. Sauvegarde : HwState::Mcu.
+  VÉRIFIÉ : essai de fumée des 3 jeux ; captures comparées à altbeast5d (même déroulement, décalages d'animation) ;
+  partie de 12 000 images (pièces, score, game over, nouvelle partie) sur altbeast et altbeast5d.
+  NON VÉRIFIÉ : transformation et fin de niveau, sauvegarde sur ROM i8751 (test synthétique), écoute, comparaison MAME.
+- (commandes spéciales, lot 1, Claude, 2026-11-29) 128 jeux jouables : + 13 (Passing Shot 4 joueurs, SDI / Defense, Dunk Shot).
+  Lectures E/S : s16-bus/special_io.rs ; panneau -> ports : s16-core/controls.rs (utilisé par s16-gui et examples/smoke.rs).
+  Trackballs simulés par les directions ou les boutons (pas de 5 par trame) ; JammaInputs.analog est ajouté s'il est rempli.
+  VÉRIFIÉ à l'image : viseur de SDI (16A et 16B : droite et bas), satellite (sdib), trackball de dunkshot (lettre du nom
+  d'équipe), entrée des joueurs 1, 3, 4 (passsht16a, passshtj). dunkshota : on rejoint avec le bouton 2 (Start sans effet).
+  NON VÉRIFIÉ : sens du trackball sur le terrain de Dunk Shot, jeu à plusieurs en cours de match, comparaison MAME.
+  RESTE (commandes) : exctleag*, suprleag (positionnelles) ; hwchamp* (convertisseur MSM6253, source absente de ref/) ;
+  aceattac*, sjryuko* (mah-jong), mjleague, afighter analogiques.
 - (protection FD1094, Claude, 2026-11-29) 115 jeux jouables : + 40 jeux FD1094 (s16-bus/fd1094.rs ; fd1094_core.rs traduit de
   fd1094.cpp par tools/gen_fd1094.py). Instructions seules chiffrées. État suivi sans modifier puce-m68k : RTE et
   CMPI.L #,D0 lus dans cpu.regs entre deux instructions (sched.rs), interruption par int_ack. Sauvegarde : HwState::Fd1094.
