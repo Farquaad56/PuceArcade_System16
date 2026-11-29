@@ -238,6 +238,7 @@ mod tests {
             has_upd7751: false,
             alt_tiles: false,
             vertical: false,
+            protection: crate::romset::Protection::None,
             regions: &[],
         }
     }

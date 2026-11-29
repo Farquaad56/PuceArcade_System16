@@ -1,6 +1,7 @@
 //! Carte mémoire System 16A — décodage des adresses du bus 68000.
 //! Voir docs/spec/01-memory-map-16a.md.
 
+use crate::fd1089::Fd1089;
 use crate::i8255::Ppi;
 use crate::mainbus::{BusEffect, MainBus};
 use s16_common::{Dips, InputState};
@@ -9,6 +10,8 @@ use s16_gfx::mem::{VideoCtl, VideoMem};
 /// Bus principal System 16A avec décodage mémoire.
 pub struct Bus16A {
     pub rom: Vec<u8>,
+    /// 68000 chiffré : la ROM reste chiffrée, chaque lecture est déchiffrée.
+    pub fd1089: Option<Fd1089>,
     pub workram: Vec<u16>, // 0x2000 mots (16 Ko)
     pub video: VideoMem,
     pub ctl: VideoCtl,
@@ -22,6 +25,7 @@ impl Bus16A {
     pub fn new(rom_size: usize) -> Self {
         Self {
             rom: vec![0xFF; rom_size],
+            fd1089: None,
             workram: vec![0; 0x2000],
             video: VideoMem::new(),
             ctl: VideoCtl::new(),
@@ -155,7 +159,7 @@ impl Bus16A {
     pub fn peek_word(&self, addr: u32) -> Option<u16> {
         // ROM programme
         if let Some(offset) = Self::decode_region(addr, 0x000000, 0x03FFFF, 0x380000) {
-            return Some(self.read_rom_word(offset));
+            return Some(self.read_rom_word(offset, false));
         }
 
         // tileram
@@ -191,8 +195,25 @@ impl Bus16A {
         None
     }
 
+    /// Lecture d'une instruction (codes fonction « programme » du 68000).
+    pub fn fetch16(&mut self, addr: u32) -> u16 {
+        match Self::decode_region(addr, 0x000000, 0x03FFFF, 0x380000) {
+            Some(offset) if self.fd1089.is_some() => self.read_rom_word(offset, true),
+            _ => self.read16(addr),
+        }
+    }
+
+    /// Mot de ROM, déchiffré comme instruction ou comme donnée.
+    fn read_rom_word(&self, byte_offset: u32, opcode: bool) -> u16 {
+        let word = self.raw_rom_word(byte_offset);
+        match &self.fd1089 {
+            Some(chip) => chip.decrypt(byte_offset, word, opcode),
+            None => word,
+        }
+    }
+
     /// Lecture d'un mot ROM (octets adjacents).
-    fn read_rom_word(&self, byte_offset: u32) -> u16 {
+    fn raw_rom_word(&self, byte_offset: u32) -> u16 {
         let idx = byte_offset as usize;
         if idx + 1 >= self.rom.len() {
             return 0xFFFF;

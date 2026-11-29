@@ -26,7 +26,7 @@ pub enum Load {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Region {
-    /// "maincpu", "tiles", "sprites", "soundcpu", "upd7751", "upd7751data".
+    /// "maincpu", "tiles", "sprites", "soundcpu", "upd7751", "upd7751data", "key".
     pub name: &'static str,
     pub size: u32,
     pub loads: &'static [Load],
@@ -45,6 +45,20 @@ pub enum RomBoard {
     B5797,
 }
 
+/// Variante du 68000 chiffré Hitachi FD1089.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fd1089Kind {
+    A,
+    B,
+}
+
+/// Protection du 68000 émulée.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Protection {
+    None,
+    Fd1089(Fd1089Kind),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RomSet {
     pub name: &'static str,
@@ -58,6 +72,7 @@ pub struct RomSet {
     pub alt_tiles: bool,
     /// Écran vertical (MAME ROT270).
     pub vertical: bool,
+    pub protection: Protection,
     pub regions: &'static [Region],
 }
 

@@ -5,7 +5,7 @@ use crate::config::Config;
 use crate::dips::game_dips;
 use crate::error::CartError;
 use crate::regions::build_region;
-use crate::romset::{find_set, RomSet};
+use crate::romset::{find_set, Protection, RomSet};
 use crate::source::sources_for;
 use s16_common::Dips;
 
@@ -24,6 +24,8 @@ pub struct Game {
     pub upd7751: Vec<u8>,
     /// Données uPD7751.
     pub upd7751data: Vec<u8>,
+    /// Clé du 68000 chiffré (vide si le jeu n'en a pas).
+    pub key: Vec<u8>,
     /// Réglages DIP chargés de la configuration.
     pub dips: Dips,
 }
@@ -39,13 +41,25 @@ pub fn supported_games() -> &'static [&'static str] {
         "shinobi6",
         "shinobls",
         "shinoblb",
+        "afighter",
         "afightera",
+        "afighterc",
+        "afighterg",
+        "afighterh",
         "alexkidd",
+        "alexkidd1",
         "aliensyn",
+        "aliensyn2",
+        "aliensyn3",
+        "aliensyn5",
+        "aliensynj",
+        "aliensynjo",
         "altbeast5d",
         "altbeastj3d",
         "aurail",
+        "aurail1",
         "aurail1d",
+        "aurailj",
         "aurailjd",
         "bayroute1",
         "bayrouted",
@@ -63,6 +77,7 @@ pub fn supported_games() -> &'static [&'static str] {
         "eswatud",
         "fantzone",
         "fantzone1",
+        "fantzonee",
         "fantzonepr",
         "fantzoneta",
         "fpoint1d",
@@ -83,11 +98,14 @@ pub fn supported_games() -> &'static [&'static str] {
         "tetris3d",
         "tetrisd",
         "timescan",
+        "timescan1",
+        "timescan3",
         "toryumon",
         "wb31d",
         "wb32d",
         "wb33d",
         "wb34d",
+        "wb35",
         "wb35d",
         "wrestwar1d",
         "wrestwar2d",
@@ -148,6 +166,16 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
         Vec::new()
     };
 
+    let key = match set.protection {
+        Protection::None => Vec::new(),
+        Protection::Fd1089(_) => {
+            let region = set
+                .region("key")
+                .ok_or_else(|| CartError::Config(format!("{name}: région key manquante")))?;
+            build_region(name, region, &src, cfg.allow_bad_crc)?
+        }
+    };
+
     // DIPs : configuration prioritaire, sinon défauts MAME du jeu.
     let dips = match cfg.dips.get(name).copied() {
         Some(d) => d,
@@ -164,6 +192,7 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
         soundcpu,
         upd7751,
         upd7751data,
+        key,
         dips,
     })
 }

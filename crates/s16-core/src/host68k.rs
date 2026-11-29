@@ -13,6 +13,8 @@ use crate::vblank::{vblank_event, Scene};
 /// Hôte 68000 : emprunte tout sauf le CPU lui-même.
 pub struct Host68k<'a> {
     pub hw: &'a mut Hw,
+    /// Compteur programme au début de l'horloge : un préchargement lit toujours à cette adresse.
+    pub pc: u32,
     /// Diviseurs de la carte, copiés pour éviter de les relire à chaque horloge.
     pub clock: ClockSpec,
     pub z80: &'a mut puce_z80::Cpu,
@@ -36,10 +38,12 @@ impl super::machine::Machine {
     /// Sépare le CPU de l'hôte (qui emprunte tout le reste).
     pub fn split(&mut self) -> (&mut Cpu68k, Host68k<'_>) {
         let clock = self.hw.clock();
+        let pc = self.cpu.regs.pc & 0x00FF_FFFE;
         (
             &mut self.cpu,
             Host68k {
                 hw: &mut self.hw,
+                pc,
                 clock,
                 z80: &mut self.z80,
                 now: &mut self.now,
@@ -84,9 +88,23 @@ impl Host68k<'_> {
     }
 }
 
+/// Lecture à déchiffrer comme instruction sur un 68000 chiffré.
+///
+/// Choix : seuls les préchargements le sont ; les lectures relatives au PC ont le même code
+/// fonction (2 ou 6) mais visent une autre adresse (non tranché, voir docs/QUESTIONS.md Q-FC68K).
+/// Les vecteurs de démarrage (adresses 0 à 7,
+/// lus avec PC = 0) le sont aussi ; puce-m68k les annonce comme des données.
+fn is_opcode_access(addr: u32, fc: u8, pc: u32) -> bool {
+    (fc & 3 == 2 && addr == pc) || (pc == 0 && addr < 8)
+}
+
 impl Bus for Host68k<'_> {
-    fn read(&mut self, addr: u32, _fc: u8, _uds: bool, _lds: bool) -> u16 {
-        self.hw.read16(addr)
+    fn read(&mut self, addr: u32, fc: u8, _uds: bool, _lds: bool) -> u16 {
+        if is_opcode_access(addr, fc, self.pc) {
+            self.hw.fetch16(addr)
+        } else {
+            self.hw.read16(addr)
+        }
     }
 
     fn write(&mut self, addr: u32, _fc: u8, uds: bool, lds: bool, data: u16) {
@@ -123,5 +141,32 @@ impl Bus for Host68k<'_> {
         if elapsed >= self.clock.frame() {
             *self.frame_done = true;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_opcode_access;
+
+    #[test]
+    fn only_prefetches_and_reset_vectors_are_opcodes() {
+        assert!(
+            is_opcode_access(0x400, 6, 0x400),
+            "préchargement superviseur"
+        );
+        assert!(
+            is_opcode_access(0x400, 2, 0x400),
+            "préchargement utilisateur"
+        );
+        assert!(
+            !is_opcode_access(0x1000, 6, 0x400),
+            "lecture relative au PC"
+        );
+        assert!(!is_opcode_access(0x400, 5, 0x400), "lecture de donnée");
+        assert!(is_opcode_access(6, 5, 0), "vecteur de démarrage");
+        assert!(
+            !is_opcode_access(6, 5, 0x400),
+            "lecture des vecteurs en cours de jeu"
+        );
     }
 }

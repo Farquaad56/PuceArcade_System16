@@ -2,6 +2,9 @@
 #![forbid(unsafe_code)]
 
 pub mod compare5250;
+pub mod fd1089;
+#[rustfmt::skip]
+mod fd1089_tables;
 pub mod i8255;
 pub mod io16a;
 pub mod io16b;

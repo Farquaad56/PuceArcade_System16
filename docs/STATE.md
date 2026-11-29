@@ -2,6 +2,12 @@
 ## Phase courante
 Projet terminé : les 58 cartes sont faites. Restent les vérifications listées dans docs/QUESTIONS.md.
 ## Fait
+- (protection FD1089, Claude, 2026-11-29) 75 jeux jouables : + 16 jeux FD1089A/B (s16-bus/fd1089.rs, tables générées depuis
+  fd1089.cpp). Déchiffrement à la lecture, selon l'adresse du processeur (pas la position dans la ROM sur 16B).
+  Instructions = préchargements (adresse == PC) et vecteurs de démarrage ; le reste = données (host68k.rs).
+  VÉRIFIÉ : aurail1 et aurailj, captures identiques au pixel à aurail1d/aurailjd ; wb35 : 7 sur 8 identiques à wb35d.
+  Outil : examples/fd1089_check.rs. afighterd et afighterf démarrent mais commandes analogiques : non activés.
+  Non essayés (réglages ou commandes spéciales) : defense, sdi*, dunkshot*, sjryuko*.
 - (carte 171-5797, Claude, 2026-11-29) 56 jeux jouables : + goldnaxe1d, goldnaxeud, mvpd, toryumon. ROM 512 Ko, banques de tuiles
   et de son, multiplicateur 315-5248 (math5797.rs, écrit sans la source MAME de la puce), savestate compatible.
   Puis (même jour) comparateur 315-5250 porté (compare5250.rs, segaic16_m.cpp ; minuterie non raccordée sur la 5797) :

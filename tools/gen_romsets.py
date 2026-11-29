@@ -7,11 +7,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Seuls ceux vérifiés avec les ROMs sont déclarés jouables (supported_games(), game.rs).
 SETS = {
     "segas16a.cpp": """shinobi shinobi1d shinobls shinoblb quartet2a afightera alexkidd fantzone
-        fantzone1 fantzonepr wb31d wb35d tetrisd tetris3d""".split(),
+        fantzone1 fantzonepr wb31d wb35d tetrisd tetris3d
+        afighter alexkidd1 aliensyn2 aliensynjo wb35 afighterc afighterd aliensyn5 fantzonee
+        timescan1""".split(),
     "segas16b.cpp": """shinobi5 shinobi2d shinobi6 aliensyn aurail bayroute1 riotcity timescan
         fantzoneta fpointd fpoint1d tetris2d tetris1d dduxd dduxjd altbeast5d altbeastj3d aurail1d
         aurailjd mvpjd cottond cottonud cottonjad cottonjd bayrouted bayroutejd sonicbomd ryukyud
         bulletd eswatj1d goldnaxe3d goldnaxejd passshtd wb34d wb33d wb32d wrestwar2d
+        afighterh aliensyn3 aliensynj aurailj aurail1 afighterf afighterg timescan3
         wrestwar1d eswatd eswatud eswatjd goldnaxe1d goldnaxeud mvpd toryumon ultracin""".split(),
 }
 # init MAME -> (carte ROM, décodage de tuiles « alternatif »)
@@ -23,10 +26,35 @@ INITS_16B = {
     "init_generic_5797": ("B5797", False),
     "init_timescan_5358_small": ("B5358Small", True),
 }
-REGION_ALIAS = {"gfx1": "tiles"}
+REGION_ALIAS = {"gfx1": "tiles", "maincpu:key": "key"}
 # Régions inutilisées par l'émulation (PAL, MCU, échantillons de prototype).
 IGNORED_REGIONS = {"plds", "mcu", "samples"}
 NUM = lambda s: int(s.strip(), 0)
+
+# sous-chaîne du nom de machine MAME -> protection du 68000
+PROTECTIONS = (("fd1089a", "Fd1089(Fd1089Kind::A)"), ("fd1089b", "Fd1089(Fd1089Kind::B)"))
+
+def generate_fd1089_tables():
+    """Tables constantes de fd1089.cpp (recopiées par programme)."""
+    src = (ROOT / "ref/mame-sega/fd1089.cpp").read_text(encoding="utf-8")
+    def block(name):
+        return re.search(name + r"\[[^\]]*\]\s*=\s*\{(.*?)\n\};", src, re.S)[1]
+    base = re.findall(r"0x[0-9a-fA-F]{2}", block("s_basetable_fd1089"))
+    assert len(base) == 256
+    out = ["// FICHIER GÉNÉRÉ par tools/gen_romsets.py - ne pas éditer.",
+           "// Source : ref/mame-sega/fd1089.cpp (BSD-3-Clause, N. Salmoria, A. Naive, C. MacDonald).", "",
+           "#[rustfmt::skip]", "pub const BASE_TABLE: [u8; 256] = ["]
+    out += ["    " + " ".join(f"0x{int(v, 16):02X}," for v in base[i:i + 16]) for i in range(0, 256, 16)]
+    out += ["];"]
+    for rust, name in (("ADDR_PARAMS", "s_addr_params"), ("DATA_PARAMS_A", "s_data_params_a")):
+        rows = re.findall(r"\{\s*(0x\w+)\s*,\s*([\d,\s]+?)\s*\}", block(name))
+        assert len(rows) == 16
+        out += ["", "/// (valeur du XOR, bits sources du bit 7 au bit 0)", "#[rustfmt::skip]",
+                f"pub const {rust}: [(u8, [u8; 8]); 16] = ["]
+        for xor, bits in rows:
+            out.append(f"    (0x{int(xor, 16):02X}, [{', '.join(b.strip() for b in bits.split(','))}]),")
+        out += ["];"]
+    return "\n".join(out) + "\n"
 
 def strip_comments(text):
     return "\n".join(l.split("//")[0] for l in re.sub(r"/\*.*?\*/", "", text, flags=re.S).split("\n"))
@@ -38,7 +66,7 @@ def parse_roms(name, body):
         line = raw.strip()
         if not line:
             continue
-        r = re.match(r'ROM_REGION(?:16_BE)?\(\s*(\w+)\s*,\s*"(\w+)"', line)
+        r = re.match(r'ROM_REGION(?:16_BE)?\(\s*(\w+)\s*,\s*"([\w:]+)"', line)
         if r:
             skip = r[2] in IGNORED_REGIONS
             if not skip:
@@ -81,7 +109,8 @@ def read_ref(file):
 def generate():
     out = ["// FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.",
            "// Source : ref/mame-sega/segas16a.cpp et segas16b.cpp (MAME 0.287, BSD-3-Clause).",
-           "use crate::romset::{Load, Region, RomBoard, RomSet};", "use s16_common::Board;", "",
+           "use crate::romset::{Fd1089Kind, Load, Protection, Region, RomBoard, RomSet};",
+           "use s16_common::Board;", "",
            "pub static SETS: &[RomSet] = &["]
     for file, names in SETS.items():
         bodies, games = parse(read_ref(file))
@@ -91,12 +120,13 @@ def generate():
             board = "System16A" if is_a else "System16B"
             rom_board, alt = ("None", False) if is_a else INITS_16B[game["init"]]
             mcu = any(r["name"] == "upd7751" for r in regions) and "no7751" not in game["machine"]
+            protection = next((rust for mame, rust in PROTECTIONS if mame in game["machine"]), "None")
             par = f'Some("{game["parent"]}")' if game["parent"] else "None"
             vertical = game["rot"] == "ROT270"
             out += ["    RomSet {", f'        name: "{name}",', f"        parent: {par},", f'        title: "{game["title"]}",',
                     f"        board: Board::{board},", f"        rom_board: RomBoard::{rom_board},",
                     f"        has_upd7751: {str(mcu).lower()},", f"        alt_tiles: {str(alt).lower()},",
-                    f"        vertical: {str(vertical).lower()},", "        regions: &["]
+                    f"        vertical: {str(vertical).lower()},", f"        protection: Protection::{protection},", "        regions: &["]
             for reg in regions:
                 out += ["            Region {", f'                name: "{reg["name"]}",', f'                size: 0x{reg["size"]:X},', "                loads: &["]
                 for ld in reg["loads"]:
@@ -226,7 +256,8 @@ def check(target, text):
 if __name__ == "__main__":
     folder = ROOT / "crates/s16-cart/src"
     outputs = (("romsets_data.rs", generate()), ("catalog_data.rs", generate_catalog()),
-               ("dips_data.rs", generate_dips()))
+               ("dips_data.rs", generate_dips()),
+               ("../../s16-bus/src/fd1089_tables.rs", generate_fd1089_tables()))
     for file, text in outputs:
         if "--check" in sys.argv:
             if not check(folder / file, text):

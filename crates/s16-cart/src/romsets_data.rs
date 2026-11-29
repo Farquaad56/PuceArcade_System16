@@ -1,6 +1,6 @@
 // FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.
 // Source : ref/mame-sega/segas16a.cpp et segas16b.cpp (MAME 0.287, BSD-3-Clause).
-use crate::romset::{Load, Region, RomBoard, RomSet};
+use crate::romset::{Fd1089Kind, Load, Protection, Region, RomBoard, RomSet};
 use s16_common::Board;
 
 pub static SETS: &[RomSet] = &[
@@ -13,6 +13,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: true,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -87,6 +88,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: true,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -161,6 +163,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: true,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -235,6 +238,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: true,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -309,6 +313,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: true,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -380,6 +385,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: true,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -434,6 +440,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: true,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -501,6 +508,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -553,6 +561,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -605,6 +614,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -659,6 +669,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -719,6 +730,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -779,6 +791,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -823,6 +836,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -859,6 +873,729 @@ pub static SETS: &[RomSet] = &[
         ],
     },
     RomSet {
+        name: "afighter",
+        parent: None,
+        title: "Action Fighter (FD1089A 317-0018)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10350", offset: 0x1, len: 0x8000, crc: 0xF2CD6B3F },
+                    Load::Byte16 { file: "epr-10353", offset: 0x0, len: 0x8000, crc: 0x5A757DC9 },
+                    Load::Byte16 { file: "epr-10349", offset: 0x10001, len: 0x8000, crc: 0x4B434C37 },
+                    Load::Byte16 { file: "epr-10352", offset: 0x10000, len: 0x8000, crc: 0xF8ABB143 },
+                    Load::Byte16 { file: "epr-10348", offset: 0x20001, len: 0x8000, crc: 0xE51E3012 },
+                    Load::Byte16 { file: "epr-10351", offset: 0x20000, len: 0x8000, crc: 0xEDE21D8D },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10281.95", offset: 0x0, len: 0x10000, crc: 0x30E92CDA },
+                    Load::Bytes { file: "epr-10282.94", offset: 0x10000, len: 0x10000, crc: 0xB67B8910 },
+                    Load::Bytes { file: "epr-10283.93", offset: 0x20000, len: 0x10000, crc: 0xE7DBFD2D },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10285", offset: 0x1, len: 0x8000, crc: 0x98AA3D04 },
+                    Load::Byte16 { file: "epr-10286", offset: 0x10001, len: 0x8000, crc: 0x8DA050CF },
+                    Load::Byte16 { file: "epr-10287", offset: 0x20001, len: 0x8000, crc: 0x7989B74A },
+                    Load::Byte16 { file: "epr-10288", offset: 0x30001, len: 0x8000, crc: 0xD3CE551A },
+                    Load::Byte16 { file: "epr-10289", offset: 0x0, len: 0x8000, crc: 0xC59D1B98 },
+                    Load::Byte16 { file: "epr-10290", offset: 0x10000, len: 0x8000, crc: 0x39354223 },
+                    Load::Byte16 { file: "epr-10291", offset: 0x20000, len: 0x8000, crc: 0x6E4B245C },
+                    Load::Byte16 { file: "epr-10292", offset: 0x30000, len: 0x8000, crc: 0xCEF289A3 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10284.12", offset: 0x0, len: 0x8000, crc: 0x8FF09116 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0018.key", offset: 0x0, len: 0x2000, crc: 0x65B5B1AF },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "alexkidd1",
+        parent: Some("alexkidd"),
+        title: "Alex Kidd: The Lost Stars (set 1, FD1089A 317-0021)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: true,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10429.43", offset: 0x0, len: 0x10000, crc: 0xBDF49ECA },
+                    Load::Byte16 { file: "epr-10427.26", offset: 0x1, len: 0x10000, crc: 0xF6E3DD29 },
+                    Load::Byte16 { file: "epr-10430.42", offset: 0x20000, len: 0x10000, crc: 0x89E3439F },
+                    Load::Byte16 { file: "epr-10428.25", offset: 0x20001, len: 0x10000, crc: 0xDBED3210 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x18000,
+                loads: &[
+                    Load::Bytes { file: "epr-10431.95", offset: 0x0, len: 0x8000, crc: 0xA7962C39 },
+                    Load::Bytes { file: "epr-10432.94", offset: 0x8000, len: 0x8000, crc: 0xDB8CD24E },
+                    Load::Bytes { file: "epr-10433.93", offset: 0x10000, len: 0x8000, crc: 0xE163C8C2 },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10437.10", offset: 0x1, len: 0x8000, crc: 0x522F7618 },
+                    Load::Byte16 { file: "epr-10441.11", offset: 0x0, len: 0x8000, crc: 0x74E3A35C },
+                    Load::Byte16 { file: "epr-10438.17", offset: 0x10001, len: 0x8000, crc: 0x738A6362 },
+                    Load::Byte16 { file: "epr-10442.18", offset: 0x10000, len: 0x8000, crc: 0x86CB9C14 },
+                    Load::Byte16 { file: "epr-10439.23", offset: 0x20001, len: 0x8000, crc: 0xB391ACA7 },
+                    Load::Byte16 { file: "epr-10443.24", offset: 0x20000, len: 0x8000, crc: 0x95D32635 },
+                    Load::Byte16 { file: "epr-10440.29", offset: 0x30001, len: 0x8000, crc: 0x23939508 },
+                    Load::Byte16 { file: "epr-10444.30", offset: 0x30000, len: 0x8000, crc: 0x82115823 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10434.12", offset: 0x0, len: 0x8000, crc: 0x77141CCE },
+                ],
+            },
+            Region {
+                name: "upd7751",
+                size: 0x1000,
+                loads: &[
+                    Load::Bytes { file: "7751.bin", offset: 0x0, len: 0x400, crc: 0x6A9534FC },
+                ],
+            },
+            Region {
+                name: "upd7751data",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10435.1", offset: 0x0, len: 0x8000, crc: 0xAD89F6E3 },
+                    Load::Bytes { file: "epr-10436.2", offset: 0x8000, len: 0x8000, crc: 0x96C76613 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0021.key", offset: 0x0, len: 0x2000, crc: 0x504388A3 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "aliensyn2",
+        parent: Some("aliensyn"),
+        title: "Alien Syndrome (set 2, System 16A, FD1089A 317-0033)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: true,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10808.b9", offset: 0x0, len: 0x8000, crc: 0xE669929F },
+                    Load::Byte16 { file: "epr-10806.b6", offset: 0x1, len: 0x8000, crc: 0x9F7F8FDD },
+                    Load::Byte16 { file: "epr-10809.b10", offset: 0x10000, len: 0x8000, crc: 0x9A424919 },
+                    Load::Byte16 { file: "epr-10807.b7", offset: 0x10001, len: 0x8000, crc: 0x3D2C3530 },
+                    Load::Byte16 { file: "epr-10701.b11", offset: 0x20000, len: 0x8000, crc: 0x92171751 },
+                    Load::Byte16 { file: "epr-10698.b8", offset: 0x20001, len: 0x8000, crc: 0xC1E4FDC0 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10739.c9", offset: 0x0, len: 0x10000, crc: 0xA29EC207 },
+                    Load::Bytes { file: "epr-10740.c10", offset: 0x10000, len: 0x10000, crc: 0x47F93015 },
+                    Load::Bytes { file: "epr-10741.c11", offset: 0x20000, len: 0x10000, crc: 0x4970739C },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10709.c5", offset: 0x1, len: 0x8000, crc: 0xADDF0A90 },
+                    Load::Continue { offset: 0x40001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10713.b2", offset: 0x0, len: 0x8000, crc: 0xECECDE3A },
+                    Load::Continue { offset: 0x40000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10710.c6", offset: 0x10001, len: 0x8000, crc: 0x992369EB },
+                    Load::Continue { offset: 0x50001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10714.b3", offset: 0x10000, len: 0x8000, crc: 0x91BF42FB },
+                    Load::Continue { offset: 0x50000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10711.c7", offset: 0x20001, len: 0x8000, crc: 0x29166EF6 },
+                    Load::Continue { offset: 0x60001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10715.b4", offset: 0x20000, len: 0x8000, crc: 0xA7C57384 },
+                    Load::Continue { offset: 0x60000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10712.c8", offset: 0x30001, len: 0x8000, crc: 0x876AD019 },
+                    Load::Continue { offset: 0x70001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10716.b5", offset: 0x30000, len: 0x8000, crc: 0x40BA1D48 },
+                    Load::Continue { offset: 0x70000, len: 0x8000 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10705.b1", offset: 0x0, len: 0x8000, crc: 0x777B749E },
+                ],
+            },
+            Region {
+                name: "upd7751",
+                size: 0x1000,
+                loads: &[
+                    Load::Bytes { file: "7751.bin", offset: 0x0, len: 0x400, crc: 0x6A9534FC },
+                ],
+            },
+            Region {
+                name: "upd7751data",
+                size: 0x18000,
+                loads: &[
+                    Load::Bytes { file: "epr-10706.c1", offset: 0x0, len: 0x8000, crc: 0xAA114ACC },
+                    Load::Bytes { file: "epr-10707.c2", offset: 0x8000, len: 0x8000, crc: 0x800C1D82 },
+                    Load::Bytes { file: "epr-10708.c3", offset: 0x10000, len: 0x8000, crc: 0x5921EF52 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0033.key", offset: 0x0, len: 0x2000, crc: 0x68BB7745 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "aliensynjo",
+        parent: Some("aliensyn"),
+        title: "Alien Syndrome (set 1, Japan, old, System 16A, FD1089A 317-0033)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: true,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10699.43", offset: 0x0, len: 0x8000, crc: 0x3FD38D17 },
+                    Load::Byte16 { file: "epr-10696.26", offset: 0x1, len: 0x8000, crc: 0xD734F19F },
+                    Load::Byte16 { file: "epr-10700.42", offset: 0x10000, len: 0x8000, crc: 0x3B04B252 },
+                    Load::Byte16 { file: "epr-10697.25", offset: 0x10001, len: 0x8000, crc: 0xF2BC123D },
+                    Load::Byte16 { file: "epr-10701.41", offset: 0x20000, len: 0x8000, crc: 0x92171751 },
+                    Load::Byte16 { file: "epr-10698.24", offset: 0x20001, len: 0x8000, crc: 0xC1E4FDC0 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10739.95", offset: 0x0, len: 0x10000, crc: 0xA29EC207 },
+                    Load::Bytes { file: "epr-10740.94", offset: 0x10000, len: 0x10000, crc: 0x47F93015 },
+                    Load::Bytes { file: "epr-10741.93", offset: 0x20000, len: 0x10000, crc: 0x4970739C },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10709.10", offset: 0x1, len: 0x8000, crc: 0xADDF0A90 },
+                    Load::Continue { offset: 0x40001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10713.11", offset: 0x0, len: 0x8000, crc: 0xECECDE3A },
+                    Load::Continue { offset: 0x40000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10710.17", offset: 0x10001, len: 0x8000, crc: 0x992369EB },
+                    Load::Continue { offset: 0x50001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10714.18", offset: 0x10000, len: 0x8000, crc: 0x91BF42FB },
+                    Load::Continue { offset: 0x50000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10711.23", offset: 0x20001, len: 0x8000, crc: 0x29166EF6 },
+                    Load::Continue { offset: 0x60001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10715.24", offset: 0x20000, len: 0x8000, crc: 0xA7C57384 },
+                    Load::Continue { offset: 0x60000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10712.29", offset: 0x30001, len: 0x8000, crc: 0x876AD019 },
+                    Load::Continue { offset: 0x70001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10716.30", offset: 0x30000, len: 0x8000, crc: 0x40BA1D48 },
+                    Load::Continue { offset: 0x70000, len: 0x8000 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10705.12", offset: 0x0, len: 0x8000, crc: 0x777B749E },
+                ],
+            },
+            Region {
+                name: "upd7751",
+                size: 0x1000,
+                loads: &[
+                    Load::Bytes { file: "7751.bin", offset: 0x0, len: 0x400, crc: 0x6A9534FC },
+                ],
+            },
+            Region {
+                name: "upd7751data",
+                size: 0x18000,
+                loads: &[
+                    Load::Bytes { file: "epr-10706.1", offset: 0x0, len: 0x8000, crc: 0xAA114ACC },
+                    Load::Bytes { file: "epr-10707.2", offset: 0x8000, len: 0x8000, crc: 0x800C1D82 },
+                    Load::Bytes { file: "epr-10708.4", offset: 0x10000, len: 0x8000, crc: 0x5921EF52 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0033.key", offset: 0x0, len: 0x2000, crc: 0x68BB7745 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "wb35",
+        parent: Some("wb3"),
+        title: "Wonder Boy III - Monster Lair (set 5, Japan, System 16A) (FD1089A 317-0086)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-12120.43", offset: 0x0, len: 0x10000, crc: 0xCBD8C99B },
+                    Load::Byte16 { file: "epr-12118.26", offset: 0x1, len: 0x10000, crc: 0xE9A3280C },
+                    Load::Byte16 { file: "epr-12121.42", offset: 0x20000, len: 0x10000, crc: 0x5E44C0A9 },
+                    Load::Byte16 { file: "epr-12119.25", offset: 0x20001, len: 0x10000, crc: 0x01ED3EF9 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-12086.95", offset: 0x0, len: 0x10000, crc: 0x45B949DF },
+                    Load::Bytes { file: "epr-12087.94", offset: 0x10000, len: 0x10000, crc: 0x6F0396B7 },
+                    Load::Bytes { file: "epr-12088.83", offset: 0x20000, len: 0x10000, crc: 0xBA8C0749 },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-12090.10", offset: 0x1, len: 0x8000, crc: 0xAEEECFCA },
+                    Load::Continue { offset: 0x40001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-12094.11", offset: 0x0, len: 0x8000, crc: 0x615E4927 },
+                    Load::Continue { offset: 0x40000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-12091.17", offset: 0x10001, len: 0x8000, crc: 0x8409A243 },
+                    Load::Continue { offset: 0x50001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-12095.18", offset: 0x10000, len: 0x8000, crc: 0xE774EC2C },
+                    Load::Continue { offset: 0x50000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-12092.23", offset: 0x20001, len: 0x8000, crc: 0x5C2F0D90 },
+                    Load::Continue { offset: 0x60001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-12096.24", offset: 0x20000, len: 0x8000, crc: 0x0CD59D6E },
+                    Load::Continue { offset: 0x60000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-12093.29", offset: 0x30001, len: 0x8000, crc: 0x4891E7BB },
+                    Load::Continue { offset: 0x70001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-12097.30", offset: 0x30000, len: 0x8000, crc: 0xE645902C },
+                    Load::Continue { offset: 0x70000, len: 0x8000 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-12089.12", offset: 0x0, len: 0x8000, crc: 0x8321EB0B },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0086.key", offset: 0x0, len: 0x2000, crc: 0x5B8E7076 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "afighterc",
+        parent: Some("afighter"),
+        title: "Action Fighter (FD1089B 317-unknown)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr10299.bin", offset: 0x1, len: 0x8000, crc: 0xD57B0955 },
+                    Load::Byte16 { file: "epr10302.bin", offset: 0x0, len: 0x8000, crc: 0xE4CCEFA2 },
+                    Load::Byte16 { file: "epr10300.bin", offset: 0x10001, len: 0x8000, crc: 0x1C91BAA1 },
+                    Load::Byte16 { file: "epr10303.bin", offset: 0x10000, len: 0x8000, crc: 0xFB67BDCE },
+                    Load::Byte16 { file: "epr10301.bin", offset: 0x20001, len: 0x8000, crc: 0x6B4EF29B },
+                    Load::Byte16 { file: "epr10304.bin", offset: 0x20000, len: 0x8000, crc: 0x756F5472 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10281.95", offset: 0x0, len: 0x10000, crc: 0x30E92CDA },
+                    Load::Bytes { file: "epr-10282.94", offset: 0x10000, len: 0x10000, crc: 0xB67B8910 },
+                    Load::Bytes { file: "epr-10283.93", offset: 0x20000, len: 0x10000, crc: 0xE7DBFD2D },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10285", offset: 0x1, len: 0x8000, crc: 0x98AA3D04 },
+                    Load::Byte16 { file: "epr-10286", offset: 0x10001, len: 0x8000, crc: 0x8DA050CF },
+                    Load::Byte16 { file: "epr-10287", offset: 0x20001, len: 0x8000, crc: 0x7989B74A },
+                    Load::Byte16 { file: "epr-10288", offset: 0x30001, len: 0x8000, crc: 0xD3CE551A },
+                    Load::Byte16 { file: "epr-10289", offset: 0x0, len: 0x8000, crc: 0xC59D1B98 },
+                    Load::Byte16 { file: "epr-10290", offset: 0x10000, len: 0x8000, crc: 0x39354223 },
+                    Load::Byte16 { file: "epr-10291", offset: 0x20000, len: 0x8000, crc: 0x6E4B245C },
+                    Load::Byte16 { file: "epr-10292", offset: 0x30000, len: 0x8000, crc: 0xCEF289A3 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10284.12", offset: 0x0, len: 0x8000, crc: 0x8FF09116 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0018.key", offset: 0x0, len: 0x2000, crc: 0x65B5B1AF },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "afighterd",
+        parent: Some("afighter"),
+        title: "Action Fighter (FD1089B 317-unknown, analog controls)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr10275.bin", offset: 0x1, len: 0x8000, crc: 0x964C1985 },
+                    Load::Byte16 { file: "epr10278.bin", offset: 0x0, len: 0x8000, crc: 0x13C6BBAD },
+                    Load::Byte16 { file: "epr10276.bin", offset: 0x10001, len: 0x8000, crc: 0x1C91BAA1 },
+                    Load::Byte16 { file: "epr10279.bin", offset: 0x10000, len: 0x8000, crc: 0xFB67BDCE },
+                    Load::Byte16 { file: "epr10277.bin", offset: 0x20001, len: 0x8000, crc: 0xA1534A1B },
+                    Load::Byte16 { file: "epr10280.bin", offset: 0x20000, len: 0x8000, crc: 0x9BC5496C },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10281.95", offset: 0x0, len: 0x10000, crc: 0x30E92CDA },
+                    Load::Bytes { file: "epr-10282.94", offset: 0x10000, len: 0x10000, crc: 0xB67B8910 },
+                    Load::Bytes { file: "epr-10283.93", offset: 0x20000, len: 0x10000, crc: 0xE7DBFD2D },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10285", offset: 0x1, len: 0x8000, crc: 0x98AA3D04 },
+                    Load::Byte16 { file: "epr-10286", offset: 0x10001, len: 0x8000, crc: 0x8DA050CF },
+                    Load::Byte16 { file: "epr-10287", offset: 0x20001, len: 0x8000, crc: 0x7989B74A },
+                    Load::Byte16 { file: "epr-10288", offset: 0x30001, len: 0x8000, crc: 0xD3CE551A },
+                    Load::Byte16 { file: "epr-10289", offset: 0x0, len: 0x8000, crc: 0xC59D1B98 },
+                    Load::Byte16 { file: "epr-10290", offset: 0x10000, len: 0x8000, crc: 0x39354223 },
+                    Load::Byte16 { file: "epr-10291", offset: 0x20000, len: 0x8000, crc: 0x6E4B245C },
+                    Load::Byte16 { file: "epr-10292", offset: 0x30000, len: 0x8000, crc: 0xCEF289A3 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10284.12", offset: 0x0, len: 0x8000, crc: 0x8FF09116 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0018.key", offset: 0x0, len: 0x2000, crc: 0x65B5B1AF },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "aliensyn5",
+        parent: Some("aliensyn"),
+        title: "Alien Syndrome (set 5, System 16A, FD1089B 317-0037)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: true,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10804.43", offset: 0x0, len: 0x8000, crc: 0x23F78B83 },
+                    Load::Byte16 { file: "epr-10802.26", offset: 0x1, len: 0x8000, crc: 0x996768BD },
+                    Load::Byte16 { file: "epr-10805.42", offset: 0x10000, len: 0x8000, crc: 0x53D7FE50 },
+                    Load::Byte16 { file: "epr-10803.25", offset: 0x10001, len: 0x8000, crc: 0x0536DD33 },
+                    Load::Byte16 { file: "epr-10732.41", offset: 0x20000, len: 0x8000, crc: 0xC5712BFC },
+                    Load::Byte16 { file: "epr-10729.24", offset: 0x20001, len: 0x8000, crc: 0x3E520E30 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10739.95", offset: 0x0, len: 0x10000, crc: 0xA29EC207 },
+                    Load::Bytes { file: "epr-10740.94", offset: 0x10000, len: 0x10000, crc: 0x47F93015 },
+                    Load::Bytes { file: "epr-10741.93", offset: 0x20000, len: 0x10000, crc: 0x4970739C },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10709.10", offset: 0x1, len: 0x8000, crc: 0xADDF0A90 },
+                    Load::Continue { offset: 0x40001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10713.11", offset: 0x0, len: 0x8000, crc: 0xECECDE3A },
+                    Load::Continue { offset: 0x40000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10710.17", offset: 0x10001, len: 0x8000, crc: 0x992369EB },
+                    Load::Continue { offset: 0x50001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10714.18", offset: 0x10000, len: 0x8000, crc: 0x91BF42FB },
+                    Load::Continue { offset: 0x50000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10711.23", offset: 0x20001, len: 0x8000, crc: 0x29166EF6 },
+                    Load::Continue { offset: 0x60001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10715.24", offset: 0x20000, len: 0x8000, crc: 0xA7C57384 },
+                    Load::Continue { offset: 0x60000, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10712.29", offset: 0x30001, len: 0x8000, crc: 0x876AD019 },
+                    Load::Continue { offset: 0x70001, len: 0x8000 },
+                    Load::Byte16 { file: "epr-10716.30", offset: 0x30000, len: 0x8000, crc: 0x40BA1D48 },
+                    Load::Continue { offset: 0x70000, len: 0x8000 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-10705.12", offset: 0x0, len: 0x8000, crc: 0x777B749E },
+                ],
+            },
+            Region {
+                name: "upd7751",
+                size: 0x1000,
+                loads: &[
+                    Load::Bytes { file: "7751.bin", offset: 0x0, len: 0x400, crc: 0x6A9534FC },
+                ],
+            },
+            Region {
+                name: "upd7751data",
+                size: 0x18000,
+                loads: &[
+                    Load::Bytes { file: "epr-10706.1", offset: 0x0, len: 0x8000, crc: 0xAA114ACC },
+                    Load::Bytes { file: "epr-10707.2", offset: 0x8000, len: 0x8000, crc: 0x800C1D82 },
+                    Load::Bytes { file: "epr-10708.4", offset: 0x10000, len: 0x8000, crc: 0x5921EF52 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0037.key", offset: 0x0, len: 0x2000, crc: 0x68BB7745 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "fantzonee",
+        parent: Some("fantzone"),
+        title: "Fantasy Zone (FD1089B 317-0016)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10170.43", offset: 0x0, len: 0x8000, crc: 0x063C6D76 },
+                    Load::Byte16 { file: "epr-10167.26", offset: 0x1, len: 0x8000, crc: 0x0EE190B0 },
+                    Load::Byte16 { file: "epr-10171.42", offset: 0x10000, len: 0x8000, crc: 0x2CA92D64 },
+                    Load::Byte16 { file: "epr-10168.25", offset: 0x10001, len: 0x8000, crc: 0x850964AD },
+                    Load::Byte16 { file: "epr-10172.41", offset: 0x20000, len: 0x8000, crc: 0xB5B624F0 },
+                    Load::Byte16 { file: "epr-10169.24", offset: 0x20001, len: 0x8000, crc: 0x9C57D613 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x18000,
+                loads: &[
+                    Load::Bytes { file: "epr-7388.95", offset: 0x0, len: 0x8000, crc: 0x8EB02F6B },
+                    Load::Bytes { file: "epr-7389.94", offset: 0x8000, len: 0x8000, crc: 0x2F4F71B8 },
+                    Load::Bytes { file: "epr-7390.93", offset: 0x10000, len: 0x8000, crc: 0xD90609C6 },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x30000,
+                loads: &[
+                    Load::Byte16 { file: "epr-7392.10", offset: 0x1, len: 0x8000, crc: 0x5BB7C8B6 },
+                    Load::Byte16 { file: "epr-7396.11", offset: 0x0, len: 0x8000, crc: 0x74AE4B57 },
+                    Load::Byte16 { file: "epr-7393.17", offset: 0x10001, len: 0x8000, crc: 0x14FC7E82 },
+                    Load::Byte16 { file: "epr-7397.18", offset: 0x10000, len: 0x8000, crc: 0xE05A1E25 },
+                    Load::Byte16 { file: "epr-7394.23", offset: 0x20001, len: 0x8000, crc: 0x531CA13F },
+                    Load::Byte16 { file: "epr-7398.24", offset: 0x20000, len: 0x8000, crc: 0x68807B49 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x10000,
+                loads: &[
+                    Load::Bytes { file: "epr-7535a.12", offset: 0x0, len: 0x8000, crc: 0xBC1374FA },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0016.key", offset: 0x0, len: 0x2000, crc: 0x16869A2C },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "timescan1",
+        parent: Some("timescan"),
+        title: "Time Scanner (set 1, System 16A, FD1089B 317-0024)",
+        board: Board::System16A,
+        rom_board: RomBoard::None,
+        has_upd7751: true,
+        alt_tiles: false,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10540a.43", offset: 0x0, len: 0x8000, crc: 0x76848B0B },
+                    Load::Byte16 { file: "epr-10537a.26", offset: 0x1, len: 0x8000, crc: 0x4DDC434A },
+                    Load::Byte16 { file: "epr-10541.42", offset: 0x10000, len: 0x8000, crc: 0xCC6D945E },
+                    Load::Byte16 { file: "epr-10538.25", offset: 0x10001, len: 0x8000, crc: 0x68379473 },
+                    Load::Byte16 { file: "epr-10542.41", offset: 0x20000, len: 0x8000, crc: 0x10217DFA },
+                    Load::Byte16 { file: "epr-10539.24", offset: 0x20001, len: 0x8000, crc: 0x10943B2E },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x18000,
+                loads: &[
+                    Load::Bytes { file: "epr-10543.95", offset: 0x0, len: 0x8000, crc: 0x07DCCC37 },
+                    Load::Bytes { file: "epr-10544.94", offset: 0x8000, len: 0x8000, crc: 0x84FB9A3A },
+                    Load::Bytes { file: "epr-10545.93", offset: 0x10000, len: 0x8000, crc: 0xC8694BC0 },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x40000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10548.10", offset: 0x1, len: 0x8000, crc: 0xAA150735 },
+                    Load::Byte16 { file: "epr-10552.11", offset: 0x0, len: 0x8000, crc: 0x6FCBB9F7 },
+                    Load::Byte16 { file: "epr-10549.17", offset: 0x10001, len: 0x8000, crc: 0x2F59F067 },
+                    Load::Byte16 { file: "epr-10553.18", offset: 0x10000, len: 0x8000, crc: 0x8A220A9F },
+                    Load::Byte16 { file: "epr-10550.23", offset: 0x20001, len: 0x8000, crc: 0xF05069FF },
+                    Load::Byte16 { file: "epr-10554.24", offset: 0x20000, len: 0x8000, crc: 0xDC64F809 },
+                    Load::Byte16 { file: "epr-10551.29", offset: 0x30001, len: 0x8000, crc: 0x435D811F },
+                    Load::Byte16 { file: "epr-10555.30", offset: 0x30000, len: 0x8000, crc: 0x2143C471 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x20000,
+                loads: &[
+                    Load::Bytes { file: "epr-10546.12", offset: 0x0, len: 0x8000, crc: 0x1EBEE5CC },
+                ],
+            },
+            Region {
+                name: "upd7751",
+                size: 0x1000,
+                loads: &[
+                    Load::Bytes { file: "7751.bin", offset: 0x0, len: 0x400, crc: 0x6A9534FC },
+                ],
+            },
+            Region {
+                name: "upd7751data",
+                size: 0x8000,
+                loads: &[
+                    Load::Bytes { file: "epr-10547.1", offset: 0x0, len: 0x8000, crc: 0xD24FFC4B },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0024.key", offset: 0x0, len: 0x2000, crc: 0xDCD41D24 },
+                ],
+            },
+        ],
+    },
+    RomSet {
         name: "shinobi5",
         parent: Some("shinobi"),
         title: "Shinobi (set 5, System 16B) (unprotected)",
@@ -867,6 +1604,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -921,6 +1659,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -975,6 +1714,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1022,6 +1762,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1079,6 +1820,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1143,6 +1885,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1201,6 +1944,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1261,6 +2005,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: true,
         vertical: true,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1316,6 +2061,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1362,6 +2108,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1406,6 +2153,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1450,6 +2198,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1494,6 +2243,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1538,6 +2288,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1586,6 +2337,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1634,6 +2386,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1695,6 +2448,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1756,6 +2510,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1821,6 +2576,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1886,6 +2642,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -1946,6 +2703,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2010,6 +2768,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2074,6 +2833,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2138,6 +2898,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2202,6 +2963,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2252,6 +3014,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2302,6 +3065,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: true,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2356,6 +3120,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2403,6 +3168,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2458,6 +3224,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2519,6 +3286,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2576,6 +3344,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2633,6 +3402,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: true,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2685,6 +3455,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2735,6 +3506,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2785,6 +3557,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2837,6 +3610,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: true,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2887,6 +3661,531 @@ pub static SETS: &[RomSet] = &[
         ],
     },
     RomSet {
+        name: "afighterh",
+        parent: Some("afighter"),
+        title: "Action Fighter (System 16B, FD1089A 317-0018)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5358Small,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x30000,
+                loads: &[
+                    Load::Byte16 { file: "epr10354.bin", offset: 0x1, len: 0x8000, crc: 0x6DAD6DD1 },
+                    Load::Byte16 { file: "epr10357.bin", offset: 0x0, len: 0x8000, crc: 0x69777A15 },
+                    Load::Byte16 { file: "epr10355.bin", offset: 0x10001, len: 0x8000, crc: 0xAC865097 },
+                    Load::Byte16 { file: "epr10358.bin", offset: 0x10000, len: 0x8000, crc: 0x8F9DA9A0 },
+                    Load::Byte16 { file: "epr10356.bin", offset: 0x20001, len: 0x8000, crc: 0xDA7F05F2 },
+                    Load::Byte16 { file: "epr10359.bin", offset: 0x20000, len: 0x8000, crc: 0x1DC12296 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr10048.bin", offset: 0x0, len: 0x10000, crc: 0x643CA883 },
+                    Load::Bytes { file: "epr10049.bin", offset: 0x10000, len: 0x10000, crc: 0xF8B5058B },
+                    Load::Bytes { file: "epr10050.bin", offset: 0x20000, len: 0x10000, crc: 0x0FFB48DD },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr10044.bin", offset: 0x0, len: 0x8000, crc: 0x71D0DB1F },
+                    Load::Byte16 { file: "epr10040.bin", offset: 0x1, len: 0x8000, crc: 0x5A9F81F9 },
+                    Load::Byte16 { file: "epr10045.bin", offset: 0x20000, len: 0x8000, crc: 0x39354223 },
+                    Load::Byte16 { file: "epr10041.bin", offset: 0x20001, len: 0x8000, crc: 0x8DA050CF },
+                    Load::Byte16 { file: "epr10046.bin", offset: 0x40000, len: 0x8000, crc: 0xB49B3136 },
+                    Load::Byte16 { file: "epr10042.bin", offset: 0x40001, len: 0x8000, crc: 0xDD706D18 },
+                    Load::Byte16 { file: "epr10047.bin", offset: 0x60000, len: 0x8000, crc: 0x84A49518 },
+                    Load::Byte16 { file: "epr10043.bin", offset: 0x60001, len: 0x8000, crc: 0x645CCFB9 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr10039.bin", offset: 0x0, len: 0x8000, crc: 0xB04757B0 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0018.key", offset: 0x0, len: 0x2000, crc: 0x65B5B1AF },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "aliensyn3",
+        parent: Some("aliensyn"),
+        title: "Alien Syndrome (set 3, System 16B, FD1089A 317-0033)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5358Small,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x30000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10816.a4", offset: 0x0, len: 0x8000, crc: 0x17BF5304 },
+                    Load::Byte16 { file: "epr-10814.a1", offset: 0x1, len: 0x8000, crc: 0x4CD134DF },
+                    Load::Byte16 { file: "epr-10817.a5", offset: 0x10000, len: 0x8000, crc: 0xC8B791B0 },
+                    Load::Byte16 { file: "epr-10815.a2", offset: 0x10001, len: 0x8000, crc: 0xBDCF4A30 },
+                    Load::Byte16 { file: "epr-10822a.a6", offset: 0x20000, len: 0x8000, crc: 0x1D0790AA },
+                    Load::Byte16 { file: "epr-10819a.a3", offset: 0x20001, len: 0x8000, crc: 0x1E7586B7 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10702.b9", offset: 0x0, len: 0x10000, crc: 0x393BC813 },
+                    Load::Bytes { file: "epr-10703.b10", offset: 0x10000, len: 0x10000, crc: 0x6B6DD9F5 },
+                    Load::Bytes { file: "epr-10704.b11", offset: 0x20000, len: 0x10000, crc: 0x911E7EBC },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10709.b1", offset: 0x1, len: 0x10000, crc: 0xADDF0A90 },
+                    Load::Byte16 { file: "epr-10713.b5", offset: 0x0, len: 0x10000, crc: 0xECECDE3A },
+                    Load::Byte16 { file: "epr-10710.b2", offset: 0x20001, len: 0x10000, crc: 0x992369EB },
+                    Load::Byte16 { file: "epr-10714.b6", offset: 0x20000, len: 0x10000, crc: 0x91BF42FB },
+                    Load::Byte16 { file: "epr-10711.b3", offset: 0x40001, len: 0x10000, crc: 0x29166EF6 },
+                    Load::Byte16 { file: "epr-10715.b7", offset: 0x40000, len: 0x10000, crc: 0xA7C57384 },
+                    Load::Byte16 { file: "epr-10712.b4", offset: 0x60001, len: 0x10000, crc: 0x876AD019 },
+                    Load::Byte16 { file: "epr-10716.b8", offset: 0x60000, len: 0x10000, crc: 0x40BA1D48 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr-10723.a7", offset: 0x0, len: 0x8000, crc: 0x99953526 },
+                    Load::Bytes { file: "epr-10724.a8", offset: 0x10000, len: 0x8000, crc: 0xF971A817 },
+                    Load::Bytes { file: "epr-10725.a9", offset: 0x20000, len: 0x8000, crc: 0x6A50E08F },
+                    Load::Bytes { file: "epr-10726.a10", offset: 0x30000, len: 0x8000, crc: 0xD50B7736 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0033.key", offset: 0x0, len: 0x2000, crc: 0x68BB7745 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "aliensynj",
+        parent: Some("aliensyn"),
+        title: "Alien Syndrome (set 6, Japan, new, System 16B, FD1089A 317-0033)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5358Small,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x30000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10720a.a4", offset: 0x0, len: 0x8000, crc: 0x1B920893 },
+                    Load::Byte16 { file: "epr-10717a.a1", offset: 0x1, len: 0x8000, crc: 0x972AE358 },
+                    Load::Byte16 { file: "epr-10721a.a5", offset: 0x10000, len: 0x8000, crc: 0xF4D2D1C3 },
+                    Load::Byte16 { file: "epr-10718a.a2", offset: 0x10001, len: 0x8000, crc: 0xC79BF61B },
+                    Load::Byte16 { file: "epr-10722a.a6", offset: 0x20000, len: 0x8000, crc: 0x1D0790AA },
+                    Load::Byte16 { file: "epr-10719a.a3", offset: 0x20001, len: 0x8000, crc: 0x1E7586B7 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr-10702.b9", offset: 0x0, len: 0x10000, crc: 0x393BC813 },
+                    Load::Bytes { file: "epr-10703.b10", offset: 0x10000, len: 0x10000, crc: 0x6B6DD9F5 },
+                    Load::Bytes { file: "epr-10704.b11", offset: 0x20000, len: 0x10000, crc: 0x911E7EBC },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10709.b1", offset: 0x1, len: 0x10000, crc: 0xADDF0A90 },
+                    Load::Byte16 { file: "epr-10713.b5", offset: 0x0, len: 0x10000, crc: 0xECECDE3A },
+                    Load::Byte16 { file: "epr-10710.b2", offset: 0x20001, len: 0x10000, crc: 0x992369EB },
+                    Load::Byte16 { file: "epr-10714.b6", offset: 0x20000, len: 0x10000, crc: 0x91BF42FB },
+                    Load::Byte16 { file: "epr-10711.b3", offset: 0x40001, len: 0x10000, crc: 0x29166EF6 },
+                    Load::Byte16 { file: "epr-10715.b7", offset: 0x40000, len: 0x10000, crc: 0xA7C57384 },
+                    Load::Byte16 { file: "epr-10712.b4", offset: 0x60001, len: 0x10000, crc: 0x876AD019 },
+                    Load::Byte16 { file: "epr-10716.b8", offset: 0x60000, len: 0x10000, crc: 0x40BA1D48 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr-10723.a7", offset: 0x0, len: 0x8000, crc: 0x99953526 },
+                    Load::Bytes { file: "epr-10724.a8", offset: 0x10000, len: 0x8000, crc: 0xF971A817 },
+                    Load::Bytes { file: "epr-10725.a9", offset: 0x20000, len: 0x8000, crc: 0x6A50E08F },
+                    Load::Bytes { file: "epr-10726.a10", offset: 0x30000, len: 0x8000, crc: 0xD50B7736 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0033.key", offset: 0x0, len: 0x2000, crc: 0x68BB7745 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "aurailj",
+        parent: Some("aurail"),
+        title: "Aurail (set 1, Japan) (FD1089A 317-0167)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5704,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::A),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-13446.a7", offset: 0x0, len: 0x20000, crc: 0xD1F57B2A },
+                    Load::Byte16 { file: "epr-13444.a5", offset: 0x1, len: 0x20000, crc: 0x7A2B045F },
+                    Load::Byte16 { file: "epr-13447.a8", offset: 0x40000, len: 0x20000, crc: 0x70A52167 },
+                    Load::Byte16 { file: "epr-13445.a6", offset: 0x40001, len: 0x20000, crc: 0x28DFC3DD },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0xC0000,
+                loads: &[
+                    Load::Bytes { file: "mpr-13450.a14", offset: 0x0, len: 0x20000, crc: 0x0FC4A7A8 },
+                    Load::Bytes { file: "mpr-13465.b14", offset: 0x20000, len: 0x20000, crc: 0xE08135E0 },
+                    Load::Bytes { file: "mpr-13451.a15", offset: 0x40000, len: 0x20000, crc: 0x1C49852F },
+                    Load::Bytes { file: "mpr-13466.b15", offset: 0x60000, len: 0x20000, crc: 0xE14C6684 },
+                    Load::Bytes { file: "mpr-13452.a16", offset: 0x80000, len: 0x20000, crc: 0x047BDE5E },
+                    Load::Bytes { file: "mpr-13467.b16", offset: 0xA0000, len: 0x20000, crc: 0x6309FEC4 },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x200000,
+                loads: &[
+                    Load::Byte16 { file: "mpr-13453.b1", offset: 0x1, len: 0x20000, crc: 0x5FA0A9F8 },
+                    Load::Byte16 { file: "mpr-13457.b5", offset: 0x0, len: 0x20000, crc: 0x0D1B54DA },
+                    Load::Byte16 { file: "mpr-13454.b2", offset: 0x40001, len: 0x20000, crc: 0x5F6B33B1 },
+                    Load::Byte16 { file: "mpr-13458.b6", offset: 0x40000, len: 0x20000, crc: 0xBAD340C3 },
+                    Load::Byte16 { file: "mpr-13455.b3", offset: 0x80001, len: 0x20000, crc: 0x4E80520B },
+                    Load::Byte16 { file: "mpr-13459.b7", offset: 0x80000, len: 0x20000, crc: 0x7E9165AC },
+                    Load::Byte16 { file: "mpr-13456.b4", offset: 0xC0001, len: 0x20000, crc: 0x5733C428 },
+                    Load::Byte16 { file: "mpr-13460.b8", offset: 0xC0000, len: 0x20000, crc: 0x66B8F9B3 },
+                    Load::Byte16 { file: "mpr-13440.a1", offset: 0x100001, len: 0x20000, crc: 0x4F370B2B },
+                    Load::Byte16 { file: "mpr-13461.b10", offset: 0x100000, len: 0x20000, crc: 0xF76014BF },
+                    Load::Byte16 { file: "mpr-13441.a2", offset: 0x140001, len: 0x20000, crc: 0x37CF9CB4 },
+                    Load::Byte16 { file: "mpr-13462.b11", offset: 0x140000, len: 0x20000, crc: 0x1061E7DA },
+                    Load::Byte16 { file: "mpr-13442.a3", offset: 0x180001, len: 0x20000, crc: 0x049698EF },
+                    Load::Byte16 { file: "mpr-13463.b12", offset: 0x180000, len: 0x20000, crc: 0x7DBCFBF1 },
+                    Load::Byte16 { file: "mpr-13443.a4", offset: 0x1C0001, len: 0x20000, crc: 0x77A8989E },
+                    Load::Byte16 { file: "mpr-13464.b13", offset: 0x1C0000, len: 0x20000, crc: 0x551DF422 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr-13448.a10", offset: 0x0, len: 0x8000, crc: 0xB5183FB9 },
+                    Load::Bytes { file: "mpr-13449.a11", offset: 0x10000, len: 0x20000, crc: 0xD3D9AAF9 },
+                    Load::Bytes { file: "mpr-13449.a11", offset: 0x30000, len: 0x20000, crc: 0xD3D9AAF9 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0167.key", offset: 0x0, len: 0x2000, crc: 0xFED38390 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "aurail1",
+        parent: Some("aurail"),
+        title: "Aurail (set 2, World) (FD1089B 317-0168)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5704,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-13469.a7", offset: 0x0, len: 0x20000, crc: 0xC628B69D },
+                    Load::Byte16 { file: "epr-13468.a5", offset: 0x1, len: 0x20000, crc: 0xCE092218 },
+                    Load::Byte16 { file: "epr-13447.a8", offset: 0x40000, len: 0x20000, crc: 0x70A52167 },
+                    Load::Byte16 { file: "epr-13445.a6", offset: 0x40001, len: 0x20000, crc: 0x28DFC3DD },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0xC0000,
+                loads: &[
+                    Load::Bytes { file: "mpr-13450.a14", offset: 0x0, len: 0x20000, crc: 0x0FC4A7A8 },
+                    Load::Bytes { file: "mpr-13465.b14", offset: 0x20000, len: 0x20000, crc: 0xE08135E0 },
+                    Load::Bytes { file: "mpr-13451.a15", offset: 0x40000, len: 0x20000, crc: 0x1C49852F },
+                    Load::Bytes { file: "mpr-13466.b15", offset: 0x60000, len: 0x20000, crc: 0xE14C6684 },
+                    Load::Bytes { file: "mpr-13452.a16", offset: 0x80000, len: 0x20000, crc: 0x047BDE5E },
+                    Load::Bytes { file: "mpr-13467.b16", offset: 0xA0000, len: 0x20000, crc: 0x6309FEC4 },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x200000,
+                loads: &[
+                    Load::Byte16 { file: "mpr-13453.b1", offset: 0x1, len: 0x20000, crc: 0x5FA0A9F8 },
+                    Load::Byte16 { file: "mpr-13457.b5", offset: 0x0, len: 0x20000, crc: 0x0D1B54DA },
+                    Load::Byte16 { file: "mpr-13454.b2", offset: 0x40001, len: 0x20000, crc: 0x5F6B33B1 },
+                    Load::Byte16 { file: "mpr-13458.b6", offset: 0x40000, len: 0x20000, crc: 0xBAD340C3 },
+                    Load::Byte16 { file: "mpr-13455.b3", offset: 0x80001, len: 0x20000, crc: 0x4E80520B },
+                    Load::Byte16 { file: "mpr-13459.b7", offset: 0x80000, len: 0x20000, crc: 0x7E9165AC },
+                    Load::Byte16 { file: "mpr-13456.b4", offset: 0xC0001, len: 0x20000, crc: 0x5733C428 },
+                    Load::Byte16 { file: "mpr-13460.b8", offset: 0xC0000, len: 0x20000, crc: 0x66B8F9B3 },
+                    Load::Byte16 { file: "mpr-13440.a1", offset: 0x100001, len: 0x20000, crc: 0x4F370B2B },
+                    Load::Byte16 { file: "mpr-13461.b10", offset: 0x100000, len: 0x20000, crc: 0xF76014BF },
+                    Load::Byte16 { file: "mpr-13441.a2", offset: 0x140001, len: 0x20000, crc: 0x37CF9CB4 },
+                    Load::Byte16 { file: "mpr-13462.b11", offset: 0x140000, len: 0x20000, crc: 0x1061E7DA },
+                    Load::Byte16 { file: "mpr-13442.a3", offset: 0x180001, len: 0x20000, crc: 0x049698EF },
+                    Load::Byte16 { file: "mpr-13463.b12", offset: 0x180000, len: 0x20000, crc: 0x7DBCFBF1 },
+                    Load::Byte16 { file: "mpr-13443.a4", offset: 0x1C0001, len: 0x20000, crc: 0x77A8989E },
+                    Load::Byte16 { file: "mpr-13464.b13", offset: 0x1C0000, len: 0x20000, crc: 0x551DF422 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr-13448.a10", offset: 0x0, len: 0x8000, crc: 0xB5183FB9 },
+                    Load::Bytes { file: "mpr-13449.a11", offset: 0x10000, len: 0x20000, crc: 0xD3D9AAF9 },
+                    Load::Bytes { file: "mpr-13449.a11", offset: 0x30000, len: 0x20000, crc: 0xD3D9AAF9 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0168.key", offset: 0x0, len: 0x2000, crc: 0xFED38390 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "afighterf",
+        parent: Some("afighter"),
+        title: "Action Fighter (System 16B, FD1089B 317-unknown, analog controls)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5358Small,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x30000,
+                loads: &[
+                    Load::Byte16 { file: "epr10033.bin", offset: 0x1, len: 0x8000, crc: 0x1B836A91 },
+                    Load::Byte16 { file: "epr10036.bin", offset: 0x0, len: 0x8000, crc: 0xD0589391 },
+                    Load::Byte16 { file: "epr10034.bin", offset: 0x10001, len: 0x8000, crc: 0x423E983E },
+                    Load::Byte16 { file: "epr10037.bin", offset: 0x10000, len: 0x8000, crc: 0x3A312B9E },
+                    Load::Byte16 { file: "epr10035.bin", offset: 0x20001, len: 0x8000, crc: 0x68177755 },
+                    Load::Byte16 { file: "epr10038.bin", offset: 0x20000, len: 0x8000, crc: 0x22C2B533 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr10048.bin", offset: 0x0, len: 0x10000, crc: 0x643CA883 },
+                    Load::Bytes { file: "epr10049.bin", offset: 0x10000, len: 0x10000, crc: 0xF8B5058B },
+                    Load::Bytes { file: "epr10050.bin", offset: 0x20000, len: 0x10000, crc: 0x0FFB48DD },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr10044.bin", offset: 0x0, len: 0x8000, crc: 0x71D0DB1F },
+                    Load::Byte16 { file: "epr10040.bin", offset: 0x1, len: 0x8000, crc: 0x5A9F81F9 },
+                    Load::Byte16 { file: "epr10045.bin", offset: 0x20000, len: 0x8000, crc: 0x39354223 },
+                    Load::Byte16 { file: "epr10041.bin", offset: 0x20001, len: 0x8000, crc: 0x8DA050CF },
+                    Load::Byte16 { file: "epr10046.bin", offset: 0x40000, len: 0x8000, crc: 0xB49B3136 },
+                    Load::Byte16 { file: "epr10042.bin", offset: 0x40001, len: 0x8000, crc: 0xDD706D18 },
+                    Load::Byte16 { file: "epr10047.bin", offset: 0x60000, len: 0x8000, crc: 0x84A49518 },
+                    Load::Byte16 { file: "epr10043.bin", offset: 0x60001, len: 0x8000, crc: 0x645CCFB9 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr10039.bin", offset: 0x0, len: 0x8000, crc: 0xB04757B0 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0018.key", offset: 0x0, len: 0x2000, crc: 0x65B5B1AF },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "afighterg",
+        parent: Some("afighter"),
+        title: "Action Fighter (System 16B, FD1089B 317-unknown)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5358Small,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x30000,
+                loads: &[
+                    Load::Byte16 { file: "epr10160.bin", offset: 0x1, len: 0x8000, crc: 0x86F020DA },
+                    Load::Byte16 { file: "epr10163.bin", offset: 0x0, len: 0x8000, crc: 0x6D62ECCD },
+                    Load::Byte16 { file: "epr10161.bin", offset: 0x10001, len: 0x8000, crc: 0x423E983E },
+                    Load::Byte16 { file: "epr10164.bin", offset: 0x10000, len: 0x8000, crc: 0x3A312B9E },
+                    Load::Byte16 { file: "epr10162.bin", offset: 0x20001, len: 0x8000, crc: 0xA20ACFD5 },
+                    Load::Byte16 { file: "epr10165.bin", offset: 0x20000, len: 0x8000, crc: 0xCC68A82D },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x30000,
+                loads: &[
+                    Load::Bytes { file: "epr10048.bin", offset: 0x0, len: 0x10000, crc: 0x643CA883 },
+                    Load::Bytes { file: "epr10049.bin", offset: 0x10000, len: 0x10000, crc: 0xF8B5058B },
+                    Load::Bytes { file: "epr10050.bin", offset: 0x20000, len: 0x10000, crc: 0x0FFB48DD },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr10044.bin", offset: 0x0, len: 0x8000, crc: 0x71D0DB1F },
+                    Load::Byte16 { file: "epr10040.bin", offset: 0x1, len: 0x8000, crc: 0x5A9F81F9 },
+                    Load::Byte16 { file: "epr10045.bin", offset: 0x20000, len: 0x8000, crc: 0x39354223 },
+                    Load::Byte16 { file: "epr10041.bin", offset: 0x20001, len: 0x8000, crc: 0x8DA050CF },
+                    Load::Byte16 { file: "epr10046.bin", offset: 0x40000, len: 0x8000, crc: 0xB49B3136 },
+                    Load::Byte16 { file: "epr10042.bin", offset: 0x40001, len: 0x8000, crc: 0xDD706D18 },
+                    Load::Byte16 { file: "epr10047.bin", offset: 0x60000, len: 0x8000, crc: 0x84A49518 },
+                    Load::Byte16 { file: "epr10043.bin", offset: 0x60001, len: 0x8000, crc: 0x645CCFB9 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr10039.bin", offset: 0x0, len: 0x8000, crc: 0xB04757B0 },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0018.key", offset: 0x0, len: 0x2000, crc: 0x65B5B1AF },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "timescan3",
+        parent: Some("timescan"),
+        title: "Time Scanner (set 3, Japan, System 16B) (FD1089B 317-0024)",
+        board: Board::System16B,
+        rom_board: RomBoard::B5358Small,
+        has_upd7751: false,
+        alt_tiles: true,
+        vertical: true,
+        protection: Protection::Fd1089(Fd1089Kind::B),
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x30000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10559.a4", offset: 0x0, len: 0x8000, crc: 0x7BE282CF },
+                    Load::Byte16 { file: "epr-10556.a1", offset: 0x1, len: 0x8000, crc: 0xF8BC7DB8 },
+                    Load::Byte16 { file: "epr-10560.a5", offset: 0x10000, len: 0x8000, crc: 0xF4C38AA1 },
+                    Load::Byte16 { file: "epr-10557.a2", offset: 0x10001, len: 0x8000, crc: 0xCBF8DBEA },
+                    Load::Byte16 { file: "epr-10561.a6", offset: 0x20000, len: 0x8000, crc: 0xCB45981F },
+                    Load::Byte16 { file: "epr-10558.a3", offset: 0x20001, len: 0x8000, crc: 0xD63C8EB7 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0x18000,
+                loads: &[
+                    Load::Bytes { file: "epr-10543.b9", offset: 0x0, len: 0x8000, crc: 0x07DCCC37 },
+                    Load::Bytes { file: "epr-10544.b10", offset: 0x8000, len: 0x8000, crc: 0x84FB9A3A },
+                    Load::Bytes { file: "epr-10545.b11", offset: 0x10000, len: 0x8000, crc: 0xC8694BC0 },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-10548.b1", offset: 0x1, len: 0x8000, crc: 0xAA150735 },
+                    Load::Byte16 { file: "epr-10552.b5", offset: 0x0, len: 0x8000, crc: 0x6FCBB9F7 },
+                    Load::Byte16 { file: "epr-10549.b2", offset: 0x20001, len: 0x8000, crc: 0x2F59F067 },
+                    Load::Byte16 { file: "epr-10553.b6", offset: 0x20000, len: 0x8000, crc: 0x8A220A9F },
+                    Load::Byte16 { file: "epr-10550.b3", offset: 0x40001, len: 0x8000, crc: 0xF05069FF },
+                    Load::Byte16 { file: "epr-10554.b7", offset: 0x40000, len: 0x8000, crc: 0xDC64F809 },
+                    Load::Byte16 { file: "epr-10551.b4", offset: 0x60001, len: 0x8000, crc: 0x435D811F },
+                    Load::Byte16 { file: "epr-10555.b8", offset: 0x60000, len: 0x8000, crc: 0x2143C471 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x50000,
+                loads: &[
+                    Load::Bytes { file: "epr-10562.a7", offset: 0x0, len: 0x8000, crc: 0x3F5028BF },
+                    Load::Bytes { file: "epr-10563.a8", offset: 0x10000, len: 0x8000, crc: 0x9DB7EDDF },
+                ],
+            },
+            Region {
+                name: "key",
+                size: 0x2000,
+                loads: &[
+                    Load::Bytes { file: "317-0024.key", offset: 0x0, len: 0x2000, crc: 0xDCD41D24 },
+                ],
+            },
+        ],
+    },
+    RomSet {
         name: "wrestwar1d",
         parent: Some("wrestwar"),
         title: "Wrestle War (set 1, Japan) (bootleg of FD1094 317-0090 set)",
@@ -2895,6 +4194,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: true,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -2953,6 +4253,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -3008,6 +4309,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -3063,6 +4365,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -3118,6 +4421,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -3173,6 +4477,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -3228,6 +4533,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -3287,6 +4593,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",
@@ -3338,6 +4645,7 @@ pub static SETS: &[RomSet] = &[
         has_upd7751: false,
         alt_tiles: false,
         vertical: false,
+        protection: Protection::None,
         regions: &[
             Region {
                 name: "maincpu",

@@ -11,3 +11,11 @@
 ## Q-5250 : comparateur 315-5250 (carte 171-5797) — RÉSOLU
 
 Source ajoutée : ref/mame-sega/segaic16_m.cpp et .h. Comparateur porté dans compare5250.rs.
+
+## Q-FC68K : codes fonction de puce-m68k (contourné, à corriger dans la crate si souhaité)
+- La séquence de reset lit les vecteurs 0 et 1 avec FC = 5 (données) ; le 68000 réel utilise FC = 6 (programme).
+- Bus::read ne distingue pas un préchargement d'une lecture relative au PC (même FC, comme les broches du 68000).
+- Contournement dans s16-core/host68k.rs (is_opcode_access) : compare l'adresse à cpu.regs.pc, et PC = 0 pour le reset.
+- NON TRANCHÉ : faut-il déchiffrer les lectures relatives au PC comme des données (choix actuel) ou comme des
+  instructions (code fonction « programme ») ? Les deux donnent les mêmes captures sur aurail1, aurailj et wb35.
+  Si un jeu FD1089 affiche des données fausses, essayer l'autre règle en premier.
