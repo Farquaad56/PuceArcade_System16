@@ -35,7 +35,23 @@ pub trait Mcs48Bus {
     fn ext_out(&mut self, _addr: u8, _val: u8) {}
 }
 
+/// serde ne sait pas dériver les tableaux de plus de 32 éléments.
+mod ram64 {
+    use serde::de::Error;
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S: Serializer>(ram: &[u8; 64], s: S) -> Result<S::Ok, S::Error> {
+        ram.as_slice().serialize(s)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[u8; 64], D::Error> {
+        let bytes = Vec::<u8>::deserialize(d)?;
+        <[u8; 64]>::try_from(bytes).map_err(|_| D::Error::custom("RAM MCS-48 : 64 octets"))
+    }
+}
+
 /// CPU state. R0-R7 live in `ram` (0-7 or 24-31, selected by PSW bit 4).
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Mcs48 {
     pub pc: u16,
     pub prevpc: u16,
@@ -63,7 +79,10 @@ pub struct Mcs48 {
     pub timer_flag: bool,
     /// Timer overflow pending for interrupt.
     pub timer_overflow: bool,
+    #[serde(with = "ram64")]
     pub ram: [u8; 64],
+    /// Not part of a save state.
+    #[serde(skip)]
     pub rom: Vec<u8>,
 }
 

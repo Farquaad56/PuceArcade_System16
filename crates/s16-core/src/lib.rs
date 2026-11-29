@@ -14,6 +14,7 @@ pub const FRAME_HZ: f64 = 60.0;
 pub mod host68k;
 pub mod machine;
 pub mod sched;
+pub mod state;
 /// Jeu synthétique, public pour les tests d'intégration et ceux de s16-gui.
 pub mod testutil;
 pub mod vblank;

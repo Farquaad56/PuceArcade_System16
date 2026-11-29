@@ -60,14 +60,19 @@ impl Host68k<'_> {
     /// Rattrape la carte son, un T-state à la fois.
     fn run_sound(&mut self) {
         while self.sound.time + CLOCK_16A.z80 <= *self.now {
-            self.sound.io.advance(self.sound.time);
-            self.sound.tick(self.z80);
-            if self.sound.io.ack {
-                // Le Z80 a lu le latch : acquittement du PPI.
-                self.sound.io.ack = false;
-                self.bus.ppi.pc6_w(false);
-                self.update_nmi();
-            }
+            self.sound_tick();
+        }
+    }
+
+    /// Un T-state du Z80 et de sa carte.
+    pub(crate) fn sound_tick(&mut self) {
+        self.sound.io.advance(self.sound.time);
+        self.sound.tick(self.z80);
+        if self.sound.io.ack {
+            // Le Z80 a lu le latch : acquittement du PPI.
+            self.sound.io.ack = false;
+            self.bus.ppi.pc6_w(false);
+            self.update_nmi();
         }
     }
 }

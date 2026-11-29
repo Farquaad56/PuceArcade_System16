@@ -9,6 +9,7 @@ pub struct PpiOut {
     pub c: u8,
 }
 
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
 pub struct Ppi {
     control: u8,
     latch: [u8; 3],

@@ -13,6 +13,8 @@ pub type SoundBoard16A =
 
 /// System 16A machine state.
 pub struct Machine {
+    /// Nom court du romset (vérifié au chargement d'un savestate).
+    pub game: &'static str,
     pub cpu: Cpu68k,
     pub bus: s16_bus::map16a::Bus16A,
     pub sound: SoundBoard16A,
@@ -51,6 +53,7 @@ impl Machine {
         let sound = s16_bus::soundboard::SoundBoard::new(sound_io, CLOCK_16A.z80);
 
         let mut machine = Machine {
+            game: game.set.name,
             cpu: Cpu68k::default(),
             bus,
             sound,

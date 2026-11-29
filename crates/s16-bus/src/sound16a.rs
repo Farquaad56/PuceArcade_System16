@@ -7,6 +7,18 @@ use s16_ym2151::clocked::ClockedYm2151;
 use crate::sample_chip::SampleChip16A;
 use crate::soundboard::SoundIo;
 
+/// État sauvegardé de la carte (sans la ROM ; la puce d'échantillons est à part).
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Sound16AState {
+    pub ym: ClockedYm2151,
+    pub ram: Vec<u8>,
+    latch: u8,
+    nmi: bool,
+    ack: bool,
+    out: Vec<f32>,
+    last_ct: u8,
+}
+
 /// Carte son System 16A complète.
 pub struct Sound16A<S: SampleChip16A> {
     pub rom: Vec<u8>,
@@ -81,6 +93,29 @@ impl<S: SampleChip16A> Sound16A<S> {
         self.out.clear();
         self.sample.reset();
         self.last_ct = 0;
+    }
+
+    pub fn save_state(&self) -> Sound16AState {
+        Sound16AState {
+            ym: self.ym.clone(),
+            ram: self.ram.to_vec(),
+            latch: self.latch,
+            nmi: self.nmi,
+            ack: self.ack,
+            out: self.out.clone(),
+            last_ct: self.last_ct,
+        }
+    }
+
+    /// Applique un état dont la taille de RAM a été vérifiée par l'appelant.
+    pub fn load_state(&mut self, state: Sound16AState) {
+        self.ym = state.ym;
+        self.ram.copy_from_slice(&state.ram);
+        self.latch = state.latch;
+        self.nmi = state.nmi;
+        self.ack = state.ack;
+        self.out = state.out;
+        self.last_ct = state.last_ct;
     }
 
     /// Récupérer tous les échantillons mixés accumulés et vider le tampon.

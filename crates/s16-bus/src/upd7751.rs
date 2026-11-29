@@ -7,8 +7,17 @@ use s16_mcs48::i8243::I8243;
 use s16_mcs48::{Mcs48, Mcs48Bus};
 use serde::{Deserialize, Serialize};
 
-/// Câblage autour du CPU : latch de commande, adresse de ROM, DAC.
+/// État sauvegardé de la puce (sans le programme ni les ROMs d'échantillons).
 #[derive(Serialize, Deserialize)]
+pub struct Upd7751State {
+    cpu: Mcs48,
+    board: Board7751,
+    time: Tick,
+    reset_held: bool,
+}
+
+/// Câblage autour du CPU : latch de commande, adresse de ROM, DAC.
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Board7751 {
     pub i8243: I8243,
     /// Bits 5-7 de la dernière commande du Z80.
@@ -75,6 +84,27 @@ impl Upd7751 {
             time: 0,
             reset_held: true,
         }
+    }
+}
+
+impl Upd7751 {
+    pub fn save_state(&self) -> Upd7751State {
+        Upd7751State {
+            cpu: self.cpu.clone(),
+            board: self.board.clone(),
+            time: self.time,
+            reset_held: self.reset_held,
+        }
+    }
+
+    /// Restaure l'état en conservant les ROMs de la puce.
+    pub fn load_state(&mut self, mut state: Upd7751State) {
+        state.cpu.rom = std::mem::take(&mut self.cpu.rom);
+        state.board.data = std::mem::take(&mut self.board.data);
+        self.cpu = state.cpu;
+        self.board = state.board;
+        self.time = state.time;
+        self.reset_held = state.reset_held;
     }
 }
 
