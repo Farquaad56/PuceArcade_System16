@@ -37,6 +37,11 @@ Un test de plus de 60 s sans ROM est un bug (boucle sans fin) : NE PAS attendre 
 pour trouver le nom, puis corriger. Programmes 68000 de test : recopier les octets de la carte À L'IDENTIQUE
 (`MOVE.B #imm,abs.L` = `13 FC 00 ii aa aa aa aa` ; port du PPI = adresse IMPAIRE). Après `run_frame`, vérifier d'abord PC et `!is_halted()`.
 
+## Tables d'instructions
+Les tables MAME ont 8 codes par ligne : la 2e ligne d'une paire commence à 0x?8 (pas 0x?0). Ne jamais « corriger » un code déjà posé sans
+recompter depuis la table. Interdit : `#[allow(unreachable_patterns)]` ou tout `allow` qui masque un avertissement de `match`.
+`s16-mcs48` est vérifié contre MAME (`tests/mame_golden.rs`) : ne jamais régénérer `tests-data/mcs48/golden.txt` pour faire passer un test.
+
 ## Interdits
 Modifier `puce-m68k`, `puce-z80`, `puce-jamma*`, `s16-common`, les Cargo.toml (sauf carte qui le demande), les fichiers générés, `ref/`,
 les oracles `tests-data/` ; désactiver ou affaiblir un test ; commit de ROM, capture ou sauvegarde ; web pendant le développement

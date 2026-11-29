@@ -39,3 +39,10 @@ P4 Intégration 16A. Prochaine carte : T402.
   branchées sur Bus16A (structure Io16a supprimée) ; YM2151 jamais avancé et acquittement pc6 absent dans l'hôte ; NMI et CT de Sound16A (T205) ;
   Machine sans fb/tiles/sprites ni DIP du jeu (T400) ; gate.ps1 limite les tests à 5 min. Gate OK. PIÈGE : « module écrit » ne veut pas dire
   « branché » : chaque carte doit être testée à travers la Machine quand c'est possible. Prochaine carte : T402.
+- (T504, débloquée par Claude, 2026-11-29) BLOCAGE : 3 essais perdus (le dernier : modèle en boucle de répétition). CAUSE : table
+  `s_mcs48_opcodes` lue de travers (2e ligne prise pour 0x?0 au lieu de 0x?8) dès T501-T503 : codes décalés et en double, masqués par
+  `allow(unreachable_patterns)` ; en plus registres séparés de la RAM (erreur de la carte T500), JT0/JT1, IN A,P1, OUTL P2, PROG inversé.
+  Les tests appelaient les fonctions sans passer par les opcodes. Les entrées T500-T503 ci-dessus sont CADUQUES. FAIT : cœur réécrit
+  depuis MAME ; oracle tests-data/mcs48/golden.txt (2000 programmes, 256 codes, produit par tools/mcs48_golden.py à partir du C++ de
+  MAME) ; 12 tests ciblés ; gate OK. ATTENTION : les 3 tests de tests/shinobi.rs (T404) sont #[ignore] et tests-data/golden n'existe
+  pas : la comparaison de Shinobi avec MAME n'a PAS été faite. Prochaine carte : T505.

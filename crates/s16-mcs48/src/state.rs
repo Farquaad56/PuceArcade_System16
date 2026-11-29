@@ -1,13 +1,26 @@
-//! MCS-48 CPU state (uPD7751 / 8048 variant).
-//! ROM: 1024 bytes, RAM: 64 bytes.
+// license:BSD-3-Clause
+// copyright-holders:Mirko Buffoni, Aaron Giles, Couriersud
+//! MCS-48 CPU state (uPD7751 = 8048 : ROM 1024 octets, RAM 64 octets).
 
-/// Bus interface for the MCS-48 CPU.
+pub const C_FLAG: u8 = 0x80;
+pub const A_FLAG: u8 = 0x40;
+pub const F_FLAG: u8 = 0x20;
+pub const B_FLAG: u8 = 0x10;
+
+pub const TIMER_ENABLED: u8 = 0x01;
+pub const COUNTER_ENABLED: u8 = 0x02;
+
+/// Everything outside the CPU.
 pub trait Mcs48Bus {
     fn bus_in(&mut self) -> u8;
     fn p1_out(&mut self, val: u8);
     fn p2_in(&mut self) -> u8;
     fn p2_out(&mut self, val: u8);
-    fn prog_out(&mut self, active: bool);
+    /// Level of the PROG line (idle high).
+    fn prog_out(&mut self, level: bool);
+    fn p1_in(&mut self) -> u8 {
+        0xff
+    }
     fn t0_in(&mut self) -> bool {
         false
     }
@@ -15,9 +28,14 @@ pub trait Mcs48Bus {
         false
     }
     fn bus_out(&mut self, _val: u8) {}
+    /// MOVX read (unmapped on the uPD7751 board).
+    fn ext_in(&mut self, _addr: u8) -> u8 {
+        0
+    }
+    fn ext_out(&mut self, _addr: u8, _val: u8) {}
 }
 
-/// CPU state.
+/// CPU state. R0-R7 live in `ram` (0-7 or 24-31, selected by PSW bit 4).
 pub struct Mcs48 {
     pub pc: u16,
     pub prevpc: u16,
@@ -31,9 +49,21 @@ pub struct Mcs48 {
     pub prescaler: u8,
     pub t1_history: u8,
     pub timecount_enabled: u8,
-    pub flags: u8,
-    pub regbank: [u8; 32],
-    pub ram: Vec<u8>,
+    /// External interrupt enabled (EN I / DIS I).
+    pub xirq_enabled: bool,
+    /// Timer/counter interrupt enabled (EN TCNTI / DIS TCNTI).
+    pub tirq_enabled: bool,
+    /// Currently servicing an interrupt (cleared by RETR).
+    pub irq_in_progress: bool,
+    /// External interrupt line asserted.
+    pub irq_state: bool,
+    /// JNI just sampled an inactive line (see check_irqs).
+    pub irq_polled: bool,
+    /// Timer overflow flag (TF), read by JTF.
+    pub timer_flag: bool,
+    /// Timer overflow pending for interrupt.
+    pub timer_overflow: bool,
+    pub ram: [u8; 64],
     pub rom: Vec<u8>,
 }
 
@@ -53,56 +83,80 @@ impl Mcs48 {
             prescaler: 0,
             t1_history: 0,
             timecount_enabled: 0,
-            flags: 0,
-            regbank: [0; 32],
-            ram: vec![0; 64],
+            xirq_enabled: false,
+            tirq_enabled: false,
+            irq_in_progress: false,
+            irq_state: false,
+            irq_polled: false,
+            timer_flag: false,
+            timer_overflow: false,
+            ram: [0; 64],
             rom: rom.to_vec(),
         };
         cpu.reset();
         cpu
     }
 
-    /// Reset the CPU (per device_reset in mcs48.cpp).
+    /// Reset (device_reset). RAM, A, timer and the IRQ line are kept.
+    // PORT-NOTE: MAME also drives BUS/P1/P2 high here; reset() has no bus, the board must
+    // initialise its own latches to 0xFF.
     pub fn reset(&mut self) {
-        // pc = 0, preserve C and A flags in psw
         self.pc = 0;
-        self.psw &= 0xc0; // keep bits 7 (C) and 6 (A)
+        self.psw &= C_FLAG | A_FLAG;
         self.f1 = false;
         self.a11 = 0;
+        self.tirq_enabled = false;
+        self.xirq_enabled = false;
         self.timecount_enabled = 0;
-        self.timer = 0;
-        self.prescaler = 0;
-        self.t1_history = 0;
-        // psw bits: clear F, B (regbank select)
-        self.psw &= !0x30;
-        // ports to input mode
+        self.timer_flag = false;
+        self.irq_in_progress = false;
+        self.timer_overflow = false;
+        self.irq_polled = false;
         self.p1 = 0xff;
         self.p2 = 0xff;
     }
 
-    /// Fetch an opcode byte from ROM at PC.
-    pub fn fetch(&mut self) -> u8 {
-        let addr = self.pc as usize % self.rom.len();
-        let byte = self.rom[addr];
-        // Increment PC with wraparound at 0x7ff/0x800 boundary (2KB program space)
-        self.prevpc = self.pc;
+    /// Execute one instruction (interrupt entry included) and return machine cycles.
+    pub fn step<B: Mcs48Bus>(&mut self, bus: &mut B) -> u8 {
+        crate::exec::step(self, bus)
+    }
+
+    /// External interrupt line (true = asserted).
+    pub fn set_irq(&mut self, active: bool) {
+        self.irq_state = active;
+    }
+
+    /// Program read; addresses outside the ROM image read 0.
+    pub(crate) fn program(&self, addr: u16) -> u8 {
+        self.rom
+            .get(usize::from(addr & 0x0fff))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// Fetch an opcode or operand byte at PC (PC wraps inside its 2 KB bank).
+    pub(crate) fn fetch(&mut self) -> u8 {
+        let byte = self.program(self.pc);
         self.pc = ((self.pc + 1) & 0x7ff) | (self.pc & 0x800);
         byte
     }
 
-    /// Execute one instruction, return machine cycles consumed.
-    pub fn step<B: Mcs48Bus>(&mut self, _bus: &mut B) -> u8 {
-        let opcode = self.fetch();
-        // Decode and execute (only NOP and illegal for this card)
-        match opcode {
-            0x00 => {
-                // NOP - 1 machine cycle
-                1
-            }
-            _ => {
-                // Illegal opcode - 1 machine cycle
-                1
-            }
-        }
+    pub(crate) fn ram_r(&self, addr: u8) -> u8 {
+        self.ram[usize::from(addr & 0x3f)]
+    }
+
+    pub(crate) fn ram_w(&mut self, addr: u8, val: u8) {
+        self.ram[usize::from(addr & 0x3f)] = val;
+    }
+
+    /// Register Rn of the active bank.
+    pub(crate) fn reg(&mut self, n: u8) -> &mut u8 {
+        let base = if self.psw & B_FLAG != 0 { 24 } else { 0 };
+        &mut self.ram[base + usize::from(n & 7)]
+    }
+
+    /// Content of @R0 / @R1.
+    pub(crate) fn indirect_addr(&mut self, opcode: u8) -> u8 {
+        *self.reg(opcode & 1)
     }
 }
