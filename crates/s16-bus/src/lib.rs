@@ -5,6 +5,7 @@ pub mod i8255;
 pub mod io16a;
 pub mod mainbus;
 pub mod map16a;
+pub mod mapper5195;
 pub mod sample_chip;
 pub mod sound16a;
 pub mod soundboard;
