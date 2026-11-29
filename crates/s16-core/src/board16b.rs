@@ -37,7 +37,10 @@ impl Hw16B {
     /// Construit le matériel ; rend aussi les ROM graphiques restantes dans `game`.
     pub fn new(game: &mut Game) -> Self {
         let rom_board = match game.set.rom_board {
-            RomBoard::B5521 => RomBoard16B::B5521,
+            // la 171-5704 est câblée comme la 5521 (mapper, banques de tuiles, son, sprites)
+            RomBoard::B5521 | RomBoard::B5704 => RomBoard16B::B5521,
+            RomBoard::B5358Small => RomBoard16B::B5358Small,
+            RomBoard::B5797 => RomBoard16B::B5797,
             RomBoard::B5358 | RomBoard::None => RomBoard16B::B5358,
         };
         let mut bus = Bus16B::new(std::mem::take(&mut game.maincpu), rom_board);
@@ -56,14 +59,15 @@ impl Hw16B {
 
     pub fn sprite_banks(&self) -> [u8; 16] {
         match self.bus.rom_board {
-            RomBoard16B::B5358 => SPRITE_BANKS_5358,
-            RomBoard16B::B5521 => SPRITE_BANKS_ID,
+            RomBoard16B::B5358 | RomBoard16B::B5358Small => SPRITE_BANKS_5358,
+            RomBoard16B::B5521 | RomBoard16B::B5797 => SPRITE_BANKS_ID,
         }
     }
 
     /// RESET : mapper, contrôles vidéo et carte son (les RAM sont conservées).
     pub fn reset(&mut self) {
         self.bus.mapper = Default::default();
+        self.bus.math = Default::default();
         let layer_mask = self.bus.ctl.layer_mask;
         self.bus.ctl = Default::default();
         self.bus.ctl.layer_mask = layer_mask;

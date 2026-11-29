@@ -2,6 +2,16 @@
 ## Phase courante
 Projet terminé : les 58 cartes sont faites. Restent les vérifications listées dans docs/QUESTIONS.md.
 ## Fait
+- (carte 171-5797, Claude, 2026-11-29) 56 jeux jouables : + goldnaxe1d, goldnaxeud, mvpd, toryumon. ROM 512 Ko, banques de tuiles
+  et de son, multiplicateur 315-5248 (math5797.rs, écrit sans la source MAME de la puce), savestate compatible.
+  Puis (même jour) comparateur 315-5250 porté (compare5250.rs, segaic16_m.cpp ; minuterie non raccordée sur la 5797) :
+  eswatd/eswatud/eswatjd jouables (59 jeux). ultracin démarre mais commandes non confirmées (non activé).
+- (jeux jouables, Claude, 2026-11-29) 52 jeux jouables (47 nouveaux) : romsets et DIP générés depuis MAME pour toutes les machines
+  sans protection à commandes standard ; cartes 5358 « small » et 5704, tuiles 16B « alternatives » (timescan), écran vertical.
+  Vérifié : examples/smoke.rs (3600 trames : CPU vivant, son en jeu, commandes) et captures regardées. PAS de comparaison MAME,
+  son non écouté, pas de partie complète. fantzonepr : graphismes imparfaits selon MAME ; bayroute1 : son imparfait selon MAME.
+  RESTE : FD1094/FD1089 (75 jeux), i8751 (15), 5797 (11), commandes spéciales (mjleague, afighterb, afightere, sdibl, exctleagd,
+  passshtad, passshtjd), Z80 chiffré, bootlegs, hwchamp, 16C.
 - (liste des jeux, Claude, 2026-11-29) La fenêtre des jeux liste les 184 jeux de segas16a.cpp et segas16b.cpp, étiquetés
   System 16A (41), 16B (141) ou 16C (2). Table générée : s16-cart/catalog_data.rs (tools/gen_romsets.py, couverte par --check).
   Seuls les 5 jeux de supported_games() sont jouables (ROM vérifiées au CRC) ; les autres : « non pris en charge », présence

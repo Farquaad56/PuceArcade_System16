@@ -236,6 +236,8 @@ mod tests {
             board: s16_common::Board::System16A,
             rom_board: RomBoard::None,
             has_upd7751: false,
+            alt_tiles: false,
+            vertical: false,
             regions: &[],
         }
     }

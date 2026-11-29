@@ -6,6 +6,8 @@ pub mod catalog;
 pub mod catalog_data;
 pub mod config;
 pub mod dips;
+#[rustfmt::skip]
+pub mod dips_data;
 pub mod error;
 pub mod game;
 pub mod regions;

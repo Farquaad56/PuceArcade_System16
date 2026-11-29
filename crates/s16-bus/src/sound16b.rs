@@ -53,12 +53,15 @@ pub struct Sound16B {
 fn bank_offset(board: RomBoard16B, data: u8) -> usize {
     let d = usize::from(data);
     match board {
-        RomBoard16B::B5358 => {
+        RomBoard16B::B5358 | RomBoard16B::B5358Small => {
             // bits 2 à 5 : sélection de la ROM, active à 0 ; la dernière gagne
             let rom = (2..=5).rev().find(|b| d & (1 << b) == 0);
             rom.map_or(0, |b| (b - 2) * 0x1_0000) + (d & 3) * 0x4000
         }
         RomBoard16B::B5521 => ((d & 8) >> 3) * 0x2_0000 + (d & 7) * 0x4000,
+        RomBoard16B::B5797 => {
+            ((d & 8) >> 3) * 0x4_0000 + ((d & 0x10) >> 4) * 0x2_0000 + (d & 7) * 0x4000
+        }
     }
 }
 

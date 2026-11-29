@@ -28,6 +28,8 @@ pub struct Host68k<'a> {
     pub tiles: &'a [u8],
     /// ROM sprites.
     pub sprites: &'a [u16],
+    /// 16B : format de tuiles « alternatif » du jeu.
+    pub alt_tiles: bool,
 }
 
 impl super::machine::Machine {
@@ -48,6 +50,7 @@ impl super::machine::Machine {
                 fb: &mut self.fb,
                 tiles: &self.tiles,
                 sprites: &self.sprites,
+                alt_tiles: self.alt_tiles,
             },
         )
     }
@@ -75,6 +78,7 @@ impl Host68k<'_> {
             tiles: self.tiles,
             sprites: self.sprites,
             sprite_banks: self.hw.sprite_banks(),
+            alt_tiles: self.alt_tiles,
         };
         vblank_event(self.fb, &scene, self.irq4);
     }

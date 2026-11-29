@@ -12,14 +12,19 @@ use s16_gfx::mem::{VideoCtl, VideoMem};
 
 use crate::mainbus::{BusEffect, MainBus};
 use crate::mapper5195::Mapper;
+use crate::math5797::Math5797;
 
 /// Cartes ROM prises en charge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RomBoard16B {
+    /// 171-5358 « small » : trois fenêtres de 128 Ko aux bases 0, 0x10000 et 0x20000.
+    B5358Small,
     /// 171-5358 : trois fenêtres ROM de 128 Ko, banques de tuiles fixes.
     B5358,
     /// 171-5521 : deux fenêtres ROM de 256 Ko, région 2 = banques de tuiles.
     B5521,
+    /// 171-5797 : ROM de 512 Ko, région 1 = calcul et banques de tuiles, région 2 = comparateur.
+    B5797,
 }
 
 /// Ce qui sert un accès.
@@ -36,6 +41,10 @@ enum Target {
     /// Décalage en mots dans la région d'E/S ou de banques.
     Io(u32),
     TileBank(u32),
+    /// Décalage en mots dans la région de calcul de la 5797.
+    Math(u32),
+    /// Décalage en mots dans la région 2 de la 5797 (second comparateur).
+    Compare(u32),
     /// Écriture dans une fenêtre ROM : elle n'atteint pas les registres.
     Ignored,
 }
@@ -47,6 +56,8 @@ pub struct Bus16B {
     pub video: VideoMem,
     pub ctl: VideoCtl,
     pub mapper: Mapper,
+    /// Puces de calcul de la carte 5797.
+    pub math: Math5797,
     pub inputs: InputState,
     pub dips: Dips,
 }
@@ -60,6 +71,7 @@ impl Bus16B {
             video: VideoMem::new(),
             ctl: VideoCtl::new(),
             mapper: Mapper::new(),
+            math: Math5797::default(),
             inputs: InputState::default(),
             dips: Dips {
                 dsw1: 0xFF,
@@ -71,8 +83,9 @@ impl Bus16B {
     /// Fenêtre ROM de la région `index`, qui commence à `base` dans la ROM.
     fn rom_target(&self, index: usize, addr: u32, base: usize, write: bool) -> Option<Target> {
         let (len, mirror) = match self.rom_board {
-            RomBoard16B::B5358 => (0x2_0000, 0xFE_0000),
+            RomBoard16B::B5358 | RomBoard16B::B5358Small => (0x2_0000, 0xFE_0000),
             RomBoard16B::B5521 => (0x4_0000, 0xFC_0000),
+            RomBoard16B::B5797 => (0x8_0000, 0xF8_0000),
         };
         let offset = self.mapper.compute(index, 0, len, mirror).matches(addr)? as usize;
         if write {
@@ -95,6 +108,8 @@ impl Bus16B {
         let word = |offset: u32, words: usize| (offset as usize >> 1) % words;
         match (index, self.rom_board) {
             (0, _) => self.rom_target(0, addr, 0, write),
+            (1, RomBoard16B::B5358Small) => self.rom_target(1, addr, 0x1_0000, write),
+            (2, RomBoard16B::B5358Small) => self.rom_target(2, addr, 0x2_0000, write),
             (1, RomBoard16B::B5358) => self.rom_target(1, addr, 0x2_0000, write),
             (1, RomBoard16B::B5521) => self.rom_target(1, addr, 0x4_0000, write),
             (2, RomBoard16B::B5358) => self.rom_target(2, addr, 0x4_0000, write),
@@ -103,6 +118,12 @@ impl Bus16B {
                 .window(2, addr, (0, 0x1_0000, 0xFF_0000))
                 .filter(|_| write)
                 .map(|o| Target::TileBank(o >> 1)),
+            (1, RomBoard16B::B5797) => self
+                .window(1, addr, (0, 0x4000, 0xFF_C000))
+                .map(|o| Target::Math(o >> 1)),
+            (2, RomBoard16B::B5797) => self
+                .window(2, addr, (0, 0x1_0000, 0xFF_0000))
+                .map(|o| Target::Compare(o >> 1)),
             (3, _) => self
                 .window(3, addr, (0, 0x4000, !0x3FFF))
                 .map(|o| Target::Work(word(o, 0x2000))),
@@ -141,7 +162,11 @@ impl Bus16B {
             Target::Tile(i) => self.video.tileram[i],
             Target::Text(i) => self.video.textram[i],
             Target::Palette(i) => self.video.paletteram[i],
-            Target::Io(_) | Target::TileBank(_) | Target::Ignored => return None,
+            Target::Io(_)
+            | Target::TileBank(_)
+            | Target::Math(_)
+            | Target::Compare(_)
+            | Target::Ignored => return None,
         })
     }
 
@@ -166,14 +191,44 @@ impl Bus16B {
         self.resolve(addr, true).is_none() && (addr >> 1) & 0x1F == 5
     }
 
+    fn set_tile_bank(&mut self, offset: u32, lds: bool, data: u16) {
+        if lds {
+            self.ctl.tile_bank[(offset & 1) as usize] = (data & 7) as u8;
+        }
+    }
+
+    /// 5797, région 1 : multiplicateur, comparateur puis banques de tuiles (tranches de 4 Ko).
+    fn math_write(&mut self, offset: u32, uds: bool, lds: bool, data: u16) {
+        match offset & 0x1800 {
+            0x0000 => self.math.multiplier_write(offset, uds, lds, data),
+            0x0800 => self.math.compare[0].write(offset, uds, lds, data),
+            0x1000 => self.set_tile_bank(offset, lds, data),
+            _ => {}
+        }
+    }
+
+    fn math_read(&self, offset: u32) -> u16 {
+        match offset & 0x1800 {
+            0x0000 => self.math.multiplier_read(offset),
+            0x0800 => self.math.compare[0].read(offset),
+            _ => 0xFFFF,
+        }
+    }
+
     /// Écriture résolue ; sans région : registre du mapper.
     fn write_target(&mut self, addr: u32, uds: bool, lds: bool, data: u16) -> BusEffect {
         match self.resolve(addr, true) {
             Some(Target::Io(o)) => self.io_write(o, lds, data),
             Some(Target::TileBank(o)) => {
-                if lds {
-                    self.ctl.tile_bank[(o & 1) as usize] = (data & 7) as u8;
-                }
+                self.set_tile_bank(o, lds, data);
+                BusEffect::None
+            }
+            Some(Target::Math(o)) => {
+                self.math_write(o, uds, lds, data);
+                BusEffect::None
+            }
+            Some(Target::Compare(o)) => {
+                self.math.compare[1].write(o, uds, lds, data);
                 BusEffect::None
             }
             Some(target) => {
@@ -193,6 +248,8 @@ impl MainBus for Bus16B {
     fn read16(&mut self, addr: u32) -> u16 {
         match self.resolve(addr, false) {
             Some(Target::Io(o)) => self.io_read(o),
+            Some(Target::Math(o)) => self.math_read(o),
+            Some(Target::Compare(o)) => self.math.compare[1].read(o),
             Some(target) => self.memory(target).unwrap_or(0xFFFF),
             // registres du mapper : octet haut en « open bus » (Q-OPENBUS)
             None => 0xFF00 | u16::from(self.mapper.reg_read((addr >> 1) as u8)),
@@ -290,6 +347,33 @@ pub(crate) mod tests {
         place(&mut b, 6, 0, 0x44);
         b.write16(0x44_0000, true, true, 7);
         assert_eq!((b.video.spriteram[0], b.video.paletteram[0]), (7, 0));
+    }
+
+    #[test]
+    fn windows_of_the_5797() {
+        let mut b = bus(RomBoard16B::B5797);
+        place(&mut b, 1, 0, 0x3E);
+        place(&mut b, 2, 0, 0x3C);
+        b.write16(0x3E_0000, true, true, 300);
+        b.write16(0x3E_0002, true, true, 500);
+        // 300 x 500 = 150000 = 0x0002_49F0
+        assert_eq!((b.read16(0x3E_0004), b.read16(0x3E_0006)), (2, 0x49F0));
+        b.write16(0x3E_2002, false, true, 6);
+        assert_eq!(b.ctl.tile_bank, [0, 6]);
+        // la séquence d'ESWAT : bornes, valeur, puis lecture de la valeur bornée
+        for (addr, value) in [
+            (0x3E_1000, 0x4E75),
+            (0x3E_1002, 0x41F9),
+            (0x3E_100C, 0x4E71),
+        ] {
+            b.write16(addr, true, true, value);
+        }
+        assert_eq!(b.read16(0x3E_100E), 0x4E71);
+        // le second comparateur est indépendant
+        assert_eq!(b.read16(0x3C_000E), 0);
+        b.write16(0x3C_0002, true, true, 9);
+        b.write16(0x3C_000C, true, true, 20);
+        assert_eq!((b.read16(0x3C_000E), b.read16(0x3E_100E)), (9, 0x4E71));
     }
 
     #[test]

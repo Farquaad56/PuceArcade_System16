@@ -7,3 +7,7 @@
 - Q-GOLDEN (ouverte) : tests-data/golden n'existe pas ; aucune image ni aucun son n'a été comparé à MAME.
 - Q-PPI (résolue) : la spec 01 n' prévoyait que le mode 1 ; Shinobi programme le mode 2 (0xC0) : son muet. Corrigé d'après i8255.cpp.
 - Q-M68KSTATE (ouverte, limite connue) : l'état STOP du 68000 n'est pas dans CpuState de puce-m68k ; un savestate pris pendant un STOP reprend après l'instruction.
+
+## Q-5250 : comparateur 315-5250 (carte 171-5797) — RÉSOLU
+
+Source ajoutée : ref/mame-sega/segaic16_m.cpp et .h. Comparateur porté dans compare5250.rs.

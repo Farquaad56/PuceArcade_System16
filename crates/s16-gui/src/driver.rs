@@ -120,10 +120,10 @@ mod tests {
         let (d, dir) = driver("cat");
         let g = d.games();
         let head: Vec<&str> = g.iter().take(5).map(|e| e.name.as_str()).collect();
-        assert_eq!(head, supported_games());
+        assert_eq!(head, supported_games()[..5]);
         assert_eq!(g.len(), 184);
         assert!(g.iter().all(|e| !e.available));
-        assert_eq!(g.iter().filter(|e| e.supported).count(), 5);
+        assert_eq!(g.iter().filter(|e| e.supported).count(), 59);
         assert_eq!(g[0].kind, GameKind::Original);
         assert_eq!(d.default_game().as_deref(), Some("shinobi"));
         assert_eq!(d.saves_dir(), dir.join("saves"));

@@ -15,6 +15,7 @@ pub struct Scene<'a> {
     pub tiles: &'a [u8],
     pub sprites: &'a [u16],
     pub sprite_banks: [u8; 16],
+    pub alt_tiles: bool,
 }
 
 /// Exécute l'événement VBLANK : rendu puis IRQ4.
@@ -25,6 +26,7 @@ pub fn vblank_event(fb: &mut Framebuffer, scene: &Scene, irq4: &mut bool) {
         tiles: scene.tiles,
         sprites: scene.sprites,
         sprite_banks: scene.sprite_banks,
+        alt_tiles: scene.alt_tiles,
     };
     render_frame(scene.board, scene.video, scene.ctl, &scene.latch, &rom, fb);
 
@@ -94,6 +96,7 @@ mod tests {
             tiles: &tiles,
             sprites: &sprites,
             sprite_banks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+            alt_tiles: false,
         };
         super::vblank_event(&mut fb, &scene, &mut irq4);
         assert_eq!(fb.pixels[320], 0x00f7_0000);

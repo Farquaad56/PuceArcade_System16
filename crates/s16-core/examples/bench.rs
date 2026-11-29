@@ -55,6 +55,7 @@ fn run(config: &Config, name: &str, frames: u64) -> Result<Sample, String> {
             tiles: &tiles,
             sprites: &sprites,
             sprite_banks: hw.sprite_banks(),
+            alt_tiles: false,
         };
         let latch = hw.latch();
         let start = Instant::now();

@@ -36,6 +36,8 @@ pub struct Machine {
     pub tiles: Vec<u8>,
     /// Sprite ROM region (big-endian words already decoded).
     pub sprites: Vec<u16>,
+    /// 16B : format de tuiles « alternatif » du jeu.
+    pub alt_tiles: bool,
 }
 
 impl Machine {
@@ -56,6 +58,7 @@ impl Machine {
             fb: Framebuffer::new(),
             tiles: game.tiles,
             sprites: game.sprites,
+            alt_tiles: game.set.alt_tiles,
         };
         machine.reset();
         machine

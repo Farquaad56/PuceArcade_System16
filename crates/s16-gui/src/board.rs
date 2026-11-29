@@ -22,11 +22,11 @@ pub struct S16Board {
 }
 
 /// Les deux bancs de DIP : 0 = DSW1 (monnayeurs), 1 = DSW2 (jeu).
-fn dip_switches(dips: Dips) -> Vec<DipSwitch> {
-    let banks = [
-        (0, dips.dsw1, s16_cart::dips::shinobi_dsw1()),
-        (1, dips.dsw2, s16_cart::dips::shinobi_dsw2()),
-    ];
+fn dip_switches(game: &str, dips: Dips) -> Vec<DipSwitch> {
+    let Some(tables) = s16_cart::dips::game_dips(game) else {
+        return Vec::new();
+    };
+    let banks = [(0, dips.dsw1, tables.dsw1), (1, dips.dsw2, tables.dsw2)];
     banks
         .iter()
         .flat_map(|&(bank, value, list)| {
@@ -66,8 +66,13 @@ pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
             width: WIDTH as u32,
             height: HEIGHT as u32,
             refresh_hz: refresh_hz(set.board),
-            aspect: (4, 3),
-            rotation: Rotation::Rot0,
+            // un moniteur vertical est aussi un tube 4:3, tourné
+            aspect: if set.vertical { (3, 4) } else { (4, 3) },
+            rotation: if set.vertical {
+                Rotation::Rot270
+            } else {
+                Rotation::Rot0
+            },
         },
         audio: AudioInfo {
             sample_rate: f64::from(s16_core::AUDIO_HZ),
@@ -80,7 +85,7 @@ pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
                 default,
             })
             .collect(),
-        dips: dip_switches(dips),
+        dips: dip_switches(set.name, dips),
         has_analog: false,
     }
 }
@@ -187,6 +192,20 @@ pub(crate) mod tests {
             .dips
             .iter()
             .all(|d| d.settings.iter().any(|s| s.value == d.default)));
+    }
+
+    #[test]
+    fn vertical_game_is_rotated_on_a_portrait_screen() {
+        let set = s16_cart::romset::find_set("timescan").unwrap();
+        let v = board_info(
+            set,
+            Dips {
+                dsw1: 0xFF,
+                dsw2: 0xFF,
+            },
+        )
+        .video;
+        assert_eq!((v.rotation, v.aspect), (Rotation::Rot270, (3, 4)));
     }
 
     #[test]

@@ -10,7 +10,7 @@ use crate::sprites16b::draw_sprites_16b;
 use crate::text::draw_text;
 use crate::tilemap16a::draw_layer_16a;
 use crate::tilemap16b::{draw_layer_16b, Layer16B};
-use crate::tiles::{bg16a, bg16b, text16a, text16b};
+use crate::tiles::{bg16a, bg16b, bg16b_alt, text16a, text16b, text16b_alt};
 use s16_common::clock::Board;
 use s16_common::video::{Framebuffer, HEIGHT, WIDTH};
 
@@ -19,6 +19,8 @@ pub struct GfxRom<'a> {
     pub tiles: &'a [u8],
     pub sprites: &'a [u16],
     pub sprite_banks: [u8; 16],
+    /// 16B : mots de tuile au format « alternatif ».
+    pub alt_tiles: bool,
 }
 
 fn fill_black(fb: &mut Framebuffer) {
@@ -121,7 +123,8 @@ impl Scene<'_> {
                     flip: self.ctl.flip,
                 };
                 let bank = self.ctl.tile_bank;
-                draw_layer_16b(canvas, layer, which, |d| bg16b(d, bank), p);
+                let decode = if self.rom.alt_tiles { bg16b_alt } else { bg16b };
+                draw_layer_16b(canvas, layer, which, |d| decode(d, bank), p);
             }
         }
     }
@@ -142,7 +145,14 @@ impl Scene<'_> {
         for p in [pass(0, false, 4), pass(1, false, 8)] {
             match self.board {
                 Board::System16A => draw_text(canvas, text, tiles, text16a, p),
-                Board::System16B => draw_text(canvas, text, tiles, |d| text16b(d, bank), p),
+                Board::System16B => {
+                    let decode = if self.rom.alt_tiles {
+                        text16b_alt
+                    } else {
+                        text16b
+                    };
+                    draw_text(canvas, text, tiles, |d| decode(d, bank), p);
+                }
             }
         }
     }
@@ -192,6 +202,7 @@ mod tests {
             tiles: Box::leak(tiles.into_boxed_slice()),
             sprites: Box::leak(sprites.into_boxed_slice()),
             sprite_banks: [0u8; 16],
+            alt_tiles: false,
         }
     }
 
@@ -293,6 +304,7 @@ mod tests {
             tiles: &tiles,
             sprites: &sprites,
             sprite_banks: crate::sprites16b::SPRITE_BANKS_ID,
+            alt_tiles: false,
         };
         let mut ctl = VideoCtl::new();
         ctl.display = true;
@@ -321,6 +333,7 @@ mod tests {
             tiles: &tiles,
             sprites: &[],
             sprite_banks: [0u8; 16],
+            alt_tiles: false,
         };
         let mut ctl = VideoCtl::new();
         ctl.display = true;
@@ -361,6 +374,7 @@ mod tests {
             tiles: &tiles,
             sprites: &sprites,
             sprite_banks: [0u8; 16],
+            alt_tiles: false,
         };
         let mut ctl = VideoCtl::new();
         ctl.display = true;

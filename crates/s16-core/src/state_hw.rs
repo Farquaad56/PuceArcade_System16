@@ -2,7 +2,9 @@
 //! uPD7759, latch de défilement, reset tenu et IRQ du mapper).
 
 use s16_bus::i8255::Ppi;
+use s16_bus::map16b::RomBoard16B;
 use s16_bus::mapper5195::Mapper;
+use s16_bus::math5797::Math5797;
 use s16_bus::sound16a::Sound16AState;
 use s16_bus::sound16b::Sound16BState;
 use s16_bus::upd7751::Upd7751State;
@@ -28,10 +30,23 @@ pub(crate) enum HwState {
         flags: [bool; 3],
         mapper_irq: u8,
     },
+    /// Carte 171-5797 : l'état 16B et les puces de calcul. Variante ajoutée en fin d'énumération
+    /// pour que les savestates antérieurs restent lisibles.
+    B5797(Box<HwState>, Math5797),
 }
 
 impl HwState {
     pub(crate) fn capture(hw: &Hw) -> Self {
+        let base = Self::capture_board(hw);
+        match hw {
+            Hw::B(h) if h.bus.rom_board == RomBoard16B::B5797 => {
+                HwState::B5797(Box::new(base), h.bus.math)
+            }
+            _ => base,
+        }
+    }
+
+    fn capture_board(hw: &Hw) -> Self {
         match hw {
             Hw::A(h) => HwState::A {
                 sound: Box::new(h.sound.io.save_state()),
@@ -51,6 +66,9 @@ impl HwState {
     /// Même carte mère, RAM du Z80 de la bonne taille et horloges plausibles.
     pub(crate) fn validate(&self, hw: &Hw, sound_time: Tick) -> Result<(), String> {
         match (self, hw) {
+            (HwState::B5797(base, _), Hw::B(h)) if h.bus.rom_board == RomBoard16B::B5797 => {
+                base.validate(hw, sound_time)
+            }
             (HwState::A { sound, .. }, Hw::A(h)) => {
                 check("RAM son", sound.ram.len(), h.sound.io.ram.len())
             }
@@ -68,6 +86,12 @@ impl HwState {
 
     /// Applique un état validé pour ce matériel.
     pub(crate) fn apply(self, hw: &mut Hw) {
+        if let HwState::B5797(base, math) = self {
+            if let Hw::B(h) = hw {
+                h.bus.math = math;
+            }
+            return base.apply(hw);
+        }
         match (self, hw) {
             (
                 HwState::A {

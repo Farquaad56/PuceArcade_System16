@@ -36,8 +36,13 @@ pub struct Region {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RomBoard {
     None,
+    /// 171-5358 avec petites ROM programme (fenêtres à 0, 0x10000 et 0x20000).
+    B5358Small,
     B5358,
     B5521,
+    /// 171-5704 : câblé comme la 5521.
+    B5704,
+    B5797,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +54,10 @@ pub struct RomSet {
     pub rom_board: RomBoard,
     /// 16A : le uPD7751 est monté (échantillons).
     pub has_upd7751: bool,
+    /// 16B : décodage « alternatif » des mots de tuile (MAME TILEMAP_16B_ALT).
+    pub alt_tiles: bool,
+    /// Écran vertical (MAME ROT270).
+    pub vertical: bool,
     pub regions: &'static [Region],
 }
 

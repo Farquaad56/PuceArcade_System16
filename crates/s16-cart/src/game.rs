@@ -2,6 +2,7 @@
 //! spec: T102 — construction du Game à partir des régions.
 
 use crate::config::Config;
+use crate::dips::game_dips;
 use crate::error::CartError;
 use crate::regions::build_region;
 use crate::romset::{find_set, RomSet};
@@ -27,9 +28,70 @@ pub struct Game {
     pub dips: Dips,
 }
 
-/// Liste des jeux pris en charge (Shinobi et ses variantes).
+/// Jeux jouables, Shinobi en tête. Chacun a passé l'essai `examples/smoke.rs` avec ses ROM
+/// et un contrôle visuel des captures.
 pub fn supported_games() -> &'static [&'static str] {
-    &["shinobi", "shinobi1d", "shinobi5", "shinobi2d", "shinobi6"]
+    &[
+        "shinobi",
+        "shinobi1d",
+        "shinobi5",
+        "shinobi2d",
+        "shinobi6",
+        "shinobls",
+        "shinoblb",
+        "afightera",
+        "alexkidd",
+        "aliensyn",
+        "altbeast5d",
+        "altbeastj3d",
+        "aurail",
+        "aurail1d",
+        "aurailjd",
+        "bayroute1",
+        "bayrouted",
+        "bayroutejd",
+        "bulletd",
+        "cottond",
+        "cottonjad",
+        "cottonjd",
+        "cottonud",
+        "dduxd",
+        "dduxjd",
+        "eswatd",
+        "eswatj1d",
+        "eswatjd",
+        "eswatud",
+        "fantzone",
+        "fantzone1",
+        "fantzonepr",
+        "fantzoneta",
+        "fpoint1d",
+        "fpointd",
+        "goldnaxe1d",
+        "goldnaxe3d",
+        "goldnaxejd",
+        "goldnaxeud",
+        "mvpd",
+        "mvpjd",
+        "passshtd",
+        "quartet2a",
+        "riotcity",
+        "ryukyud",
+        "sonicbomd",
+        "tetris1d",
+        "tetris2d",
+        "tetris3d",
+        "tetrisd",
+        "timescan",
+        "toryumon",
+        "wb31d",
+        "wb32d",
+        "wb33d",
+        "wb34d",
+        "wb35d",
+        "wrestwar1d",
+        "wrestwar2d",
+    ]
 }
 
 /// Charge un jeu complet à partir de la configuration et du nom.
@@ -86,13 +148,12 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
         Vec::new()
     };
 
-    // DIPs : configuration prioritaire, sinon défaut MAME (dsw1=0xFF, dsw2=0xFC).
-    let dips = match cfg.dips.get(name) {
-        Some(d) => *d,
-        None => Dips {
-            dsw1: 0xFF,
-            dsw2: 0xFC,
-        },
+    // DIPs : configuration prioritaire, sinon défauts MAME du jeu.
+    let dips = match cfg.dips.get(name).copied() {
+        Some(d) => d,
+        None => game_dips(name)
+            .ok_or_else(|| CartError::Config(format!("{name}: DIP inconnus")))?
+            .defaults(),
     };
 
     Ok(Game {

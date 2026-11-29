@@ -3,72 +3,109 @@
 Usage : python tools/gen_romsets.py [--check]"""
 import re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# Sets pris en charge (machines SANS chiffrement ni MCU). nom -> (fichier source, carte ROM, 7751)
+# Sets chargeables : machines SANS chiffrement CPU ni MCU, entrées standard.
+# Seuls ceux vérifiés avec les ROMs sont déclarés jouables (supported_games(), game.rs).
 SETS = {
-    "shinobi":   ("segas16a.cpp", "None", True),
-    "shinobi1d": ("segas16a.cpp", "None", True),
-    "shinobi5":  ("segas16b.cpp", "B5358", False),
-    "shinobi2d": ("segas16b.cpp", "B5358", False),
-    "shinobi6":  ("segas16b.cpp", "B5521", False),
+    "segas16a.cpp": """shinobi shinobi1d shinobls shinoblb quartet2a afightera alexkidd fantzone
+        fantzone1 fantzonepr wb31d wb35d tetrisd tetris3d""".split(),
+    "segas16b.cpp": """shinobi5 shinobi2d shinobi6 aliensyn aurail bayroute1 riotcity timescan
+        fantzoneta fpointd fpoint1d tetris2d tetris1d dduxd dduxjd altbeast5d altbeastj3d aurail1d
+        aurailjd mvpjd cottond cottonud cottonjad cottonjd bayrouted bayroutejd sonicbomd ryukyud
+        bulletd eswatj1d goldnaxe3d goldnaxejd passshtd wb34d wb33d wb32d wrestwar2d
+        wrestwar1d eswatd eswatud eswatjd goldnaxe1d goldnaxeud mvpd toryumon ultracin""".split(),
+}
+# init MAME -> (carte ROM, décodage de tuiles « alternatif »)
+INITS_16B = {
+    "init_generic_5358_small": ("B5358Small", False),
+    "init_generic_5358": ("B5358", False),
+    "init_generic_5521": ("B5521", False),
+    "init_generic_5704": ("B5704", False),
+    "init_generic_5797": ("B5797", False),
+    "init_timescan_5358_small": ("B5358Small", True),
 }
 REGION_ALIAS = {"gfx1": "tiles"}
+# Régions inutilisées par l'émulation (PAL, MCU, échantillons de prototype).
+IGNORED_REGIONS = {"plds", "mcu", "samples"}
 NUM = lambda s: int(s.strip(), 0)
 
-def parse(src):
-    sets = {}
-    for m in re.finditer(r"^ROM_START\(\s*(\w+)\s*\)(.*?)^ROM_END", src, re.S | re.M):
-        regs = []
-        for raw in m[2].split("\n"):
-            line = raw.split("//")[0].strip()
-            if not line:
-                continue
-            r = re.match(r'ROM_REGION(?:16_BE)?\(\s*(\w+)\s*,\s*"(\w+)"', line)
-            if r:
+def strip_comments(text):
+    return "\n".join(l.split("//")[0] for l in re.sub(r"/\*.*?\*/", "", text, flags=re.S).split("\n"))
+
+def parse_roms(name, body):
+    """Régions d'un bloc ROM_START ; toute ligne inconnue arrête la génération."""
+    regs, last, skip = [], None, False
+    for raw in strip_comments(body).split("\n"):
+        line = raw.strip()
+        if not line:
+            continue
+        r = re.match(r'ROM_REGION(?:16_BE)?\(\s*(\w+)\s*,\s*"(\w+)"', line)
+        if r:
+            skip = r[2] in IGNORED_REGIONS
+            if not skip:
                 regs.append({"name": REGION_ALIAS.get(r[2], r[2]), "size": NUM(r[1]), "loads": []})
-                continue
-            r = re.match(r'(ROM_LOAD16_BYTE|ROM_LOAD)\(\s*"([^"]+)"\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*CRC\((\w+)\)', line)
-            if r:
-                kind = "Byte16" if r[1] == "ROM_LOAD16_BYTE" else "Bytes"
-                regs[-1]["loads"].append((kind, r[2], NUM(r[3]), NUM(r[4]), int(r[5], 16)))
-                continue
-            r = re.match(r"ROM_CONTINUE\(\s*(\w+)\s*,\s*(\w+)\s*\)", line)
-            if r:
-                regs[-1]["loads"].append(("Continue", NUM(r[1]), NUM(r[2])))
-                continue
-            regs.append({"unknown": line}) if False else None
-            if m[1] in SETS:
-                sys.exit(f"ligne non gérée dans {m[1]} : {line}")
-        sets[m[1]] = regs
+            continue
+        if skip:
+            continue
+        r = re.match(r'(ROM_LOAD16_BYTE|ROM_LOAD)\(\s*"([^"]+)"\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(?:BAD_DUMP\s+)?CRC\((\w+)\)', line)
+        if r:
+            kind = "Byte16" if r[1] == "ROM_LOAD16_BYTE" else "Bytes"
+            last = (kind, r[2], NUM(r[3]), NUM(r[4]), int(r[5], 16))
+            regs[-1]["loads"].append(last)
+            continue
+        r = re.match(r"ROM_CONTINUE\(\s*(\w+)\s*,\s*(\w+)\s*\)", line)
+        if r:
+            regs[-1]["loads"].append(("Continue", NUM(r[1]), NUM(r[2])))
+            continue
+        r = re.match(r"ROM_RELOAD\(\s*(\w+)\s*,\s*(\w+)\s*\)", line)
+        if r and last:
+            # même fichier rechargé depuis son début
+            regs[-1]["loads"].append((last[0], last[1], NUM(r[1]), NUM(r[2]), last[4]))
+            continue
+        sys.exit(f"ligne non gérée dans {name} : {line}")
+    return regs
+
+def parse(src):
+    bodies = {m[1]: m[2] for m in re.finditer(r"^ROM_START\(\s*(\w+)\s*\)(.*?)^ROM_END", src, re.S | re.M)}
     games = {}
-    for m in re.finditer(r'^GAME\(\s*\d+,\s*(\w+),\s*(\w+),(?:[^,"]+,){5}\s*"[^"]*",\s*"([^"]*)"', src, re.M):
-        games[m[1]] = (None if m[2] == "0" else m[2], m[3])
-    return sets, games
+    pattern = (r"^GAME\(\s*\d+\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*\w+\s*,"
+               r'\s*(\w+)\s*,\s*(ROT\d+)\s*,\s*"[^"]*"\s*,\s*"([^"]*)"')
+    for m in re.finditer(pattern, src, re.M):
+        name, parent, machine, ports, init, rot, title = m.groups()
+        games[name] = {"parent": None if parent == "0" else parent, "machine": machine,
+                       "ports": ports, "init": init, "rot": rot, "title": title}
+    return bodies, games
+
+def read_ref(file):
+    return (ROOT / "ref/mame-sega" / file).read_text(encoding="utf-8")
 
 def generate():
-    cache = {}
     out = ["// FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.",
            "// Source : ref/mame-sega/segas16a.cpp et segas16b.cpp (MAME 0.287, BSD-3-Clause).",
            "use crate::romset::{Load, Region, RomBoard, RomSet};", "use s16_common::Board;", "",
            "pub static SETS: &[RomSet] = &["]
-    for name, (file, rb, mcu) in SETS.items():
-        if file not in cache:
-            cache[file] = parse((ROOT / "ref/mame-sega" / file).read_text(encoding="utf-8"))
-        sets, games = cache[file]
-        parent, title = games[name]
-        board = "System16A" if file == "segas16a.cpp" else "System16B"
-        par = f'Some("{parent}")' if parent else "None"
-        out += ["    RomSet {", f'        name: "{name}",', f"        parent: {par},", f'        title: "{title}",',
-                f"        board: Board::{board},", f"        rom_board: RomBoard::{rb},", f"        has_upd7751: {str(mcu).lower()},",
-                "        regions: &["]
-        for reg in sets[name]:
-            out += ["            Region {", f'                name: "{reg["name"]}",', f'                size: 0x{reg["size"]:X},', "                loads: &["]
-            for ld in reg["loads"]:
-                if ld[0] == "Continue":
-                    out.append(f"                    Load::Continue {{ offset: 0x{ld[1]:X}, len: 0x{ld[2]:X} }},")
-                else:
-                    out.append(f'                    Load::{ld[0]} {{ file: "{ld[1]}", offset: 0x{ld[2]:X}, len: 0x{ld[3]:X}, crc: 0x{ld[4]:08X} }},')
-            out += ["                ],", "            },"]
-        out += ["        ],", "    },"]
+    for file, names in SETS.items():
+        bodies, games = parse(read_ref(file))
+        for name in names:
+            game, regions = games[name], parse_roms(name, bodies[name])
+            is_a = file == "segas16a.cpp"
+            board = "System16A" if is_a else "System16B"
+            rom_board, alt = ("None", False) if is_a else INITS_16B[game["init"]]
+            mcu = any(r["name"] == "upd7751" for r in regions) and "no7751" not in game["machine"]
+            par = f'Some("{game["parent"]}")' if game["parent"] else "None"
+            vertical = game["rot"] == "ROT270"
+            out += ["    RomSet {", f'        name: "{name}",', f"        parent: {par},", f'        title: "{game["title"]}",',
+                    f"        board: Board::{board},", f"        rom_board: RomBoard::{rom_board},",
+                    f"        has_upd7751: {str(mcu).lower()},", f"        alt_tiles: {str(alt).lower()},",
+                    f"        vertical: {str(vertical).lower()},", "        regions: &["]
+            for reg in regions:
+                out += ["            Region {", f'                name: "{reg["name"]}",', f'                size: 0x{reg["size"]:X},', "                loads: &["]
+                for ld in reg["loads"]:
+                    if ld[0] == "Continue":
+                        out.append(f"                    Load::Continue {{ offset: 0x{ld[1]:X}, len: 0x{ld[2]:X} }},")
+                    else:
+                        out.append(f'                    Load::{ld[0]} {{ file: "{ld[1]}", offset: 0x{ld[2]:X}, len: 0x{ld[3]:X}, crc: 0x{ld[4]:08X} }},')
+                out += ["                ],", "            },"]
+            out += ["        ],", "    },"]
     out += ["];", ""]
     return "\n".join(out)
 
@@ -95,20 +132,105 @@ def generate_catalog():
     out += ["];", ""]
     return "\n".join(out)
 
+# --- DIP switches : blocs INPUT_PORTS des deux pilotes -------------------------------
+def coinage_macros():
+    """Macros SEGA_COINAGE_* de segaipt.h : nom -> texte de remplacement."""
+    text = strip_comments(read_ref("segaipt.h")).replace("\\\n", " ")
+    return {m[1]: m[2] for m in re.finditer(r"#define\s+(SEGA_COINAGE\w+)(?:\(DIPBANK\))?[ \t]+(.*)", text)}
+
+def expand(text, macros):
+    for key in sorted(macros, key=len, reverse=True):
+        text = re.sub(key + r"(?:\(\s*\w+\s*\))?(?!\w)", lambda _: expand(macros[key], macros), text)
+    return text
+
+def label(token):
+    token = token.strip()
+    d = re.match(r"DEF_STR\(\s*(\w+)\s*\)", token)
+    if not d:
+        return token.strip('"')
+    coin = re.match(r"(\d)C_(\d)C$", d[1])
+    if coin:
+        c, k = coin[1], coin[2]
+        return f"{c} Coin{'s' if c != '1' else ''}/{k} Credit{'s' if k != '1' else ''}"
+    return d[1].replace("_", " ")
+
+ARG = r'(DEF_STR\(\s*\w+\s*\)|"(?:[^"\\]|\\.)*"|[^,()]+)'
+TOKEN = re.compile(
+    r"(?P<inc>PORT_INCLUDE)\(\s*(?P<incn>\w+)\s*\)"
+    r'|(?P<port>PORT_START|PORT_MODIFY)\(\s*"(?P<portn>[^"]+)"\s*\)'
+    r"|(?P<name>PORT_DIPNAME)\(\s*(?P<mask>\w+)\s*,\s*(?P<def>\w+)\s*,\s*" + ARG.replace("(", "(?P<title>", 1) + r"\s*\)"
+    r"|(?P<set>PORT_DIPSETTING)\(\s*(?P<val>\w+)\s*,\s*" + ARG.replace("(", "(?P<text>", 1) + r"\s*\)"
+    r"|(?P<unused>PORT_DIPUNUSED_DIPLOC|PORT_DIPUNKNOWN_DIPLOC|PORT_DIPUNUSED|PORT_DIPUNKNOWN)\(\s*(?P<umask>\w+)")
+
+def parse_ports(src, macros):
+    blocks = {m[1]: expand(strip_comments(m[2]), macros)
+              for m in re.finditer(r"INPUT_PORTS_START\(\s*(\w+)\s*\)(.*?)INPUT_PORTS_END", src, re.S)}
+    def build(name):
+        ports, port, current = {}, None, None
+        for t in TOKEN.finditer(blocks[name]):
+            if t["inc"]:
+                ports = build(t["incn"])
+            elif t["port"]:
+                port, current = t["portn"], None
+                if t["port"] == "PORT_START" or port not in ports:
+                    ports[port] = []
+            elif t["name"] or t["unused"]:
+                mask = int(t["mask"] or t["umask"], 0)
+                ports[port] = [w for w in ports[port] if not w["mask"] & mask]
+                current = None
+                if t["name"]:
+                    current = {"mask": mask, "default": int(t["def"], 0), "name": label(t["title"]), "options": []}
+                    ports[port].append(current)
+            elif t["set"] and current is not None:
+                current["options"].append((int(t["val"], 0), label(t["text"])))
+        return ports
+    return build
+
+def dip_default(switches):
+    value = 0xFF
+    for w in switches:
+        value = (value & ~w["mask"]) | w["default"]
+    return value & 0xFF
+
+def generate_dips():
+    out = ["// FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.",
+           "// Source : blocs INPUT_PORTS de ref/mame-sega (MAME 0.287, BSD-3-Clause).",
+           "use crate::dips::{DipSwitch, GameDips};", "", "pub static GAME_DIPS: &[GameDips] = &["]
+    macros = coinage_macros()
+    for file, names in SETS.items():
+        src = read_ref(file)
+        _, games = parse(src)
+        build = parse_ports(src, macros)
+        for name in names:
+            ports = build(games[name]["ports"])
+            banks = [sorted(ports.get(p, []), key=lambda w: w["mask"]) for p in ("DSW1", "DSW2")]
+            if not banks[0]:
+                sys.exit(f"{name} : DSW1 vide")
+            out += ["    GameDips {", f'        name: "{name}",',
+                    f"        default1: 0x{dip_default(banks[0]):02X},", f"        default2: 0x{dip_default(banks[1]):02X},"]
+            for field, bank in zip(("dsw1", "dsw2"), banks):
+                out.append(f"        {field}: &[")
+                for w in bank:
+                    options = ", ".join(f'(0x{v:02X}, "{t}")' for v, t in w["options"])
+                    out.append(f'            DipSwitch {{ name: "{w["name"]}", mask: 0x{w["mask"]:02X}, options: &[{options}] }},')
+                out.append("        ],")
+            out.append("    },")
+    out += ["];", ""]
+    return "\n".join(out)
+
 def check(target, text):
     # rustfmt peut reformater : comparaison sans espaces ni virgules finales
     norm = lambda s: re.sub(r",(?=[\}\]\)])", "", re.sub(r"\s+", "", s))
     return target.exists() and norm(target.read_text(encoding="utf-8")) == norm(text)
 
 if __name__ == "__main__":
-    target = ROOT / "crates/s16-cart/src/romsets_data.rs"
-    catalog_target = ROOT / "crates/s16-cart/src/catalog_data.rs"
-    text = generate()
-    catalog_text = generate_catalog()
-    if "--check" in sys.argv:
-        if not check(target, text):
-            sys.exit("romsets_data.rs périmé")
-        sys.exit(0 if check(catalog_target, catalog_text) else "catalog_data.rs périmé")
-    for path, content in ((target, text), (catalog_target, catalog_text)):
-        path.write_text(content, encoding="utf-8", newline="\n")
-        print("écrit", path)
+    folder = ROOT / "crates/s16-cart/src"
+    outputs = (("romsets_data.rs", generate()), ("catalog_data.rs", generate_catalog()),
+               ("dips_data.rs", generate_dips()))
+    for file, text in outputs:
+        if "--check" in sys.argv:
+            if not check(folder / file, text):
+                sys.exit(f"{file} périmé")
+        else:
+            (folder / file).write_text(text, encoding="utf-8", newline="\n")
+            print("écrit", folder / file)

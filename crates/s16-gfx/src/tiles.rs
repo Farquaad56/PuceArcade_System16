@@ -62,8 +62,33 @@ pub fn text16b(d: u16, bank: [u8; 2]) -> TileInfo {
     }
 }
 
+/// Mot de tuile fond System 16B « alternatif » : la couleur commence au bit 5.
+pub fn bg16b_alt(d: u16, bank: [u8; 2]) -> TileInfo {
+    TileInfo {
+        color: (d >> 5) & 0x7F,
+        ..bg16b(d, bank)
+    }
+}
+
+/// Mot de tuile texte System 16B « alternatif » : code sur 8 bits, couleur au bit 8.
+pub fn text16b_alt(d: u16, bank: [u8; 2]) -> TileInfo {
+    TileInfo {
+        code: u32::from(bank[0]) * 0x1000 + u32::from(d & 0xFF),
+        color: (d >> 8) & 7,
+        cat: ((d >> 15) & 1) as u8,
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn alternate_16b_words_move_the_colour_field() {
+        let bg = bg16b_alt(0x8FE5, [0, 1]);
+        assert_eq!((bg.code, bg.color, bg.cat), (0xFE5, 0x7F, 1));
+        let text = text16b_alt(0x8742, [2, 0]);
+        assert_eq!((text.code, text.color, text.cat), (0x2042, 7, 1));
+    }
+
     use super::*;
 
     #[test]
