@@ -62,3 +62,4 @@ P7 System 16B. Prochaine carte : T700.
   depuis MAME ; oracle tests-data/mcs48/golden.txt (2000 programmes, 256 codes, produit par tools/mcs48_golden.py à partir du C++ de
   MAME) ; 12 tests ciblés ; gate OK. ATTENTION : les 3 tests de tests/shinobi.rs (T404) sont #[ignore] et tests-data/golden n'existe
   pas : la comparaison de Shinobi avec MAME n'a PAS été faite. Prochaine carte : T505.
+- (T700-T714, Claude, 2026-11-29) System 16B fait : mapper 315-5195, bus et E/S 16B, plans et sprites 16B, uPD7759 (mode esclave), son 16B, Machine commune Hw::{A,B}, savestates v2 (les v1 sont refusées), interface. VÉRIFIÉ sur ROM : shinobi5, shinobi6, shinobi2d (jeu, musique, voix, reprise de sauvegarde). PIÈGE : tests golden ignorés et non vérifiés (pas de captures MAME dans tests-data/golden). Suite : T800.
