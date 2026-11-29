@@ -16,6 +16,9 @@ pub trait SampleChip16A {
 
     /// Sortie DAC 8 bits (0x80 = silence).
     fn dac(&self) -> u8;
+
+    /// Retour à l'état de mise sous tension (les ROMs sont conservées).
+    fn reset(&mut self) {}
 }
 
 /// Implémentation nulle pour les tests et les jeux sans échantillonnage.

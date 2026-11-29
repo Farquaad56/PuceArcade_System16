@@ -79,7 +79,8 @@ impl<S: SampleChip16A> Sound16A<S> {
         self.nmi = false;
         self.ack = false;
         self.out.clear();
-        self.forward_ct();
+        self.sample.reset();
+        self.last_ct = 0;
     }
 
     /// Récupérer tous les échantillons mixés accumulés et vider le tampon.
