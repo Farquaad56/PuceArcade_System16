@@ -2,6 +2,13 @@
 ## Phase courante
 Projet terminé : les 58 cartes sont faites. Restent les vérifications listées dans docs/QUESTIONS.md.
 ## Fait
+- (protection FD1094, Claude, 2026-11-29) 115 jeux jouables : + 40 jeux FD1094 (s16-bus/fd1094.rs ; fd1094_core.rs traduit de
+  fd1094.cpp par tools/gen_fd1094.py). Instructions seules chiffrées. État suivi sans modifier puce-m68k : RTE et
+  CMPI.L #,D0 lus dans cpu.regs entre deux instructions (sched.rs), interruption par int_ack. Sauvegarde : HwState::Fd1094.
+  VÉRIFIÉ : 38 jeux comparés à leur version `d` : 33 aux captures identiques au pixel ; shinobi1 6/8, shinobi2 7/8,
+  bullet 3/8 (29 pixels), ryukyu 4/8 (cartes distribuées différentes ; cause non établie). altbeastj1 et ryukyua : sans
+  référence, contrôle visuel. Non essayés (réglages ou commandes spéciales) : aceattac*, passsht16a, passshta, passshtj,
+  exctleag, suprleag, hwchampj. Savestate sur ROM FD1094 non essayé (test synthétique seulement).
 - (protection FD1089, Claude, 2026-11-29) 75 jeux jouables : + 16 jeux FD1089A/B (s16-bus/fd1089.rs, tables générées depuis
   fd1089.cpp). Déchiffrement à la lecture, selon l'adresse du processeur (pas la position dans la ROM sur 16B).
   Instructions = préchargements (adresse == PC) et vecteurs de démarrage ; le reste = données (host68k.rs).

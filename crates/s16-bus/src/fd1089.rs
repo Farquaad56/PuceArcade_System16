@@ -6,8 +6,7 @@
 //! l'adresse vue par le processeur et diffère entre lecture d'instruction et lecture de donnée.
 //! Le déchiffrement est fait à la volée : il n'a aucun état.
 
-use s16_cart::game::Game;
-use s16_cart::romset::{Fd1089Kind, Protection};
+use s16_cart::romset::Fd1089Kind;
 
 use crate::fd1089_tables::{ADDR_PARAMS, BASE_TABLE, DATA_PARAMS_A};
 
@@ -153,14 +152,6 @@ impl Fd1089 {
     /// `None` si la clé n'a pas la bonne taille.
     pub fn new(kind: Fd1089Kind, key: Vec<u8>) -> Option<Self> {
         (key.len() == KEY_LEN).then_some(Self { kind, key })
-    }
-
-    /// La puce du jeu, s'il en a une ; la clé est retirée de `game`.
-    pub fn for_game(game: &mut Game) -> Option<Self> {
-        match game.set.protection {
-            Protection::Fd1089(kind) => Self::new(kind, std::mem::take(&mut game.key)),
-            Protection::None => None,
-        }
     }
 
     /// Mot `val` lu à l'adresse `addr` du 68000, comme instruction ou comme donnée.

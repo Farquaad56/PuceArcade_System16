@@ -1,6 +1,8 @@
 //! Partie d'un savestate propre à la carte mère (16A : PPI et uPD7751 ; 16B : mapper,
 //! uPD7759, latch de défilement, reset tenu et IRQ du mapper).
 
+use s16_bus::cipher::Cipher;
+use s16_bus::fd1094::Fd1094State;
 use s16_bus::i8255::Ppi;
 use s16_bus::map16b::RomBoard16B;
 use s16_bus::mapper5195::Mapper;
@@ -33,10 +35,20 @@ pub(crate) enum HwState {
     /// Carte 171-5797 : l'état 16B et les puces de calcul. Variante ajoutée en fin d'énumération
     /// pour que les savestates antérieurs restent lisibles.
     B5797(Box<HwState>, Math5797),
+    /// 68000 FD1094 : l'état de la carte et celui de la puce (variante ajoutée en fin).
+    Fd1094(Box<HwState>, Fd1094State),
 }
 
 impl HwState {
     pub(crate) fn capture(hw: &Hw) -> Self {
+        let board = Self::capture_math(hw);
+        match hw.cipher().and_then(Cipher::saved_state) {
+            Some(chip) => HwState::Fd1094(Box::new(board), chip),
+            None => board,
+        }
+    }
+
+    fn capture_math(hw: &Hw) -> Self {
         let base = Self::capture_board(hw);
         match hw {
             Hw::B(h) if h.bus.rom_board == RomBoard16B::B5797 => {
@@ -66,6 +78,11 @@ impl HwState {
     /// Même carte mère, RAM du Z80 de la bonne taille et horloges plausibles.
     pub(crate) fn validate(&self, hw: &Hw, sound_time: Tick) -> Result<(), String> {
         match (self, hw) {
+            (HwState::Fd1094(base, _), _)
+                if hw.cipher().and_then(Cipher::saved_state).is_some() =>
+            {
+                base.validate(hw, sound_time)
+            }
             (HwState::B5797(base, _), Hw::B(h)) if h.bus.rom_board == RomBoard16B::B5797 => {
                 base.validate(hw, sound_time)
             }
@@ -86,6 +103,13 @@ impl HwState {
 
     /// Applique un état validé pour ce matériel.
     pub(crate) fn apply(self, hw: &mut Hw) {
+        if let HwState::Fd1094(base, state) = self {
+            if let Some(chip) = hw.fd1094() {
+                chip.reset();
+                chip.state = state;
+            }
+            return base.apply(hw);
+        }
         if let HwState::B5797(base, math) = self {
             if let Hw::B(h) = hw {
                 h.bus.math = math;
@@ -124,5 +148,29 @@ impl HwState {
             // exclu par `validate`
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::HwState;
+    use crate::machine::Machine;
+    use crate::testutil;
+    use s16_cart::romset::find_set;
+
+    #[test]
+    fn the_fd1094_state_is_saved_and_restored() {
+        let mut game = testutil::synthetic_game(&[0x4E, 0x71]);
+        game.set = find_set("tetris").expect("jeu FD1094");
+        game.key = vec![0x42; 0x2000];
+        let mut m = Machine::new(game);
+        m.hw.fd1094().expect("puce").change(0x0033);
+        let saved = HwState::capture(&m.hw);
+        let chip = m.hw.fd1094().expect("puce");
+        chip.change(0x0044);
+        chip.interrupt();
+        saved.apply(&mut m.hw);
+        let state = m.hw.fd1094().expect("puce").state;
+        assert_eq!((state.selected, state.irq_mode), (0x33, false));
     }
 }

@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(head, supported_games()[..5]);
         assert_eq!(g.len(), 184);
         assert!(g.iter().all(|e| !e.available));
-        assert_eq!(g.iter().filter(|e| e.supported).count(), 75);
+        assert_eq!(g.iter().filter(|e| e.supported).count(), 115);
         assert_eq!(g[0].kind, GameKind::Original);
         assert_eq!(d.default_game().as_deref(), Some("shinobi"));
         assert_eq!(d.saves_dir(), dir.join("saves"));
@@ -138,8 +138,8 @@ mod tests {
         let counts = ["System 16A", "System 16B", "System 16C"].map(count);
         assert_eq!(counts, [41, 141, 2]);
         let at = |n: &str| g.iter().position(|e| e.name == n).unwrap();
-        assert_eq!(at("goldnaxe1"), at("goldnaxe") + 1);
-        assert_eq!(g[at("goldnaxe1")].parent, "goldnaxe");
+        assert_eq!(at("dunkshota"), at("dunkshot") + 1);
+        assert_eq!(g[at("dunkshota")].parent, "dunkshot");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -1,7 +1,8 @@
 //! Les deux matériels derrière une interface commune : l'ordonnanceur ne les distingue pas.
 //! spec: docs/ARCHITECTURE.md §Ordonnanceur
 
-use s16_bus::fd1089::Fd1089;
+use s16_bus::cipher::Cipher;
+use s16_bus::fd1094::Fd1094;
 use s16_bus::mainbus::{BusEffect, MainBus};
 use s16_bus::map16a::Bus16A;
 use s16_bus::sound16a::Sound16A;
@@ -31,7 +32,7 @@ impl Hw16A {
     fn new(game: &mut Game) -> Self {
         let mut bus = Bus16A::new(0x40000);
         bus.load_rom(&game.maincpu);
-        bus.fd1089 = Fd1089::for_game(game);
+        bus.cipher = Cipher::for_game(game);
         bus.dips = game.dips;
         // muet si le jeu n'a pas de uPD7751
         let samples = Upd7751::new(&game.upd7751, std::mem::take(&mut game.upd7751data));
@@ -172,6 +173,15 @@ impl Hw {
 
     pub fn read16(&mut self, addr: u32) -> u16 {
         both!(self, h => h.bus.read16(addr))
+    }
+
+    pub fn cipher(&self) -> Option<&Cipher> {
+        both!(self, h => h.bus.cipher.as_ref())
+    }
+
+    /// La puce FD1094 du jeu : elle suit les instructions, les interruptions et le reset.
+    pub fn fd1094(&mut self) -> Option<&mut Fd1094> {
+        both!(self, h => h.bus.cipher.as_mut().and_then(Cipher::fd1094_mut))
     }
 
     /// Lecture d'une instruction (différente d'une donnée sur un 68000 chiffré).

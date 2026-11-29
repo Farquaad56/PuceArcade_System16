@@ -31,6 +31,12 @@ impl super::machine::Machine {
     /// Une horloge du 68000 ; le reste de la machine suit par `on_tick`.
     pub(crate) fn clock_cpu(&mut self) {
         let held = self.hw.cpu_held();
+        if !held && self.cpu.at_instruction_boundary() {
+            let r = &self.cpu.regs;
+            if let Some(chip) = self.hw.fd1094() {
+                chip.instruction(r.ir, r.irc, r.pc);
+            }
+        }
         let (cpu, mut host): (&mut Cpu68k, Host68k<'_>) = self.split();
         // CPU tenu en reset, arrêté (double faute) ou opcode illégal : step_clock n'appelle
         // alors pas on_tick. Le reste de la machine doit continuer, sinon la trame ne finit pas.
@@ -38,6 +44,9 @@ impl super::machine::Machine {
             host.on_tick(Pins::default());
         }
         if self.hw.take_cpu_release() {
+            if let Some(chip) = self.hw.fd1094() {
+                chip.reset();
+            }
             self.cpu = Cpu68k::default();
             self.cpu.reset();
         }

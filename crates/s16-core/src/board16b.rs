@@ -2,7 +2,7 @@
 //! reset tenu et IRQ demandées par le 315-5195.
 //! spec: docs/spec/04-system16b.md, docs/spec/00-clock-timing.md
 
-use s16_bus::fd1089::Fd1089;
+use s16_bus::cipher::Cipher;
 use s16_bus::mainbus::{BusEffect, MainBus};
 use s16_bus::map16b::{Bus16B, RomBoard16B};
 use s16_bus::sound16b::Sound16B;
@@ -46,7 +46,7 @@ impl Hw16B {
         };
         let mut bus = Bus16B::new(std::mem::take(&mut game.maincpu), rom_board);
         bus.dips = game.dips;
-        bus.fd1089 = Fd1089::for_game(game);
+        bus.cipher = Cipher::for_game(game);
         let sound = Sound16B::new(std::mem::take(&mut game.soundcpu), rom_board);
         Self {
             bus,

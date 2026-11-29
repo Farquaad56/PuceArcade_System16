@@ -2,6 +2,8 @@
 """Génère crates/s16-cart/src/romsets_data.rs depuis ref/mame-sega (MAME 0.287).
 Usage : python tools/gen_romsets.py [--check]"""
 import re, sys, pathlib
+
+from gen_fd1094 import generate_fd1094_core
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Sets chargeables : machines SANS chiffrement CPU ni MCU, entrées standard.
 # Seuls ceux vérifiés avec les ROMs sont déclarés jouables (supported_games(), game.rs).
@@ -9,13 +11,17 @@ SETS = {
     "segas16a.cpp": """shinobi shinobi1d shinobls shinoblb quartet2a afightera alexkidd fantzone
         fantzone1 fantzonepr wb31d wb35d tetrisd tetris3d
         afighter alexkidd1 aliensyn2 aliensynjo wb35 afighterc afighterd aliensyn5 fantzonee
-        timescan1""".split(),
+        timescan1
+        shinobi1 tetris tetris3 wb31""".split(),
     "segas16b.cpp": """shinobi5 shinobi2d shinobi6 aliensyn aurail bayroute1 riotcity timescan
         fantzoneta fpointd fpoint1d tetris2d tetris1d dduxd dduxjd altbeast5d altbeastj3d aurail1d
         aurailjd mvpjd cottond cottonud cottonjad cottonjd bayrouted bayroutejd sonicbomd ryukyud
         bulletd eswatj1d goldnaxe3d goldnaxejd passshtd wb34d wb33d wb32d wrestwar2d
         afighterh aliensyn3 aliensynj aurailj aurail1 afighterf afighterg timescan3
-        wrestwar1d eswatd eswatud eswatjd goldnaxe1d goldnaxeud mvpd toryumon ultracin""".split(),
+        wrestwar1d eswatd eswatud eswatjd goldnaxe1d goldnaxeud mvpd toryumon ultracin
+        altbeast5 altbeastj3 altbeastj1 bayroute bayroutej bullet cotton cottonu cottonj cottonja ddux dduxj
+        eswat eswatu eswatj eswatj1 fpoint fpoint1 goldnaxeu goldnaxej goldnaxe3 goldnaxe1 mvp mvpj passsht
+        ryukyu ryukyua shinobi2 sonicbom tetris2 tetris1 wb34 wb33 wb32 wrestwar2 wrestwar1""".split(),
 }
 # init MAME -> (carte ROM, décodage de tuiles « alternatif »)
 INITS_16B = {
@@ -32,7 +38,8 @@ IGNORED_REGIONS = {"plds", "mcu", "samples"}
 NUM = lambda s: int(s.strip(), 0)
 
 # sous-chaîne du nom de machine MAME -> protection du 68000
-PROTECTIONS = (("fd1089a", "Fd1089(Fd1089Kind::A)"), ("fd1089b", "Fd1089(Fd1089Kind::B)"))
+PROTECTIONS = (("fd1089a", "Fd1089(Fd1089Kind::A)"), ("fd1089b", "Fd1089(Fd1089Kind::B)"),
+               ("fd1094", "Fd1094"))
 
 def generate_fd1089_tables():
     """Tables constantes de fd1089.cpp (recopiées par programme)."""
@@ -257,7 +264,8 @@ if __name__ == "__main__":
     folder = ROOT / "crates/s16-cart/src"
     outputs = (("romsets_data.rs", generate()), ("catalog_data.rs", generate_catalog()),
                ("dips_data.rs", generate_dips()),
-               ("../../s16-bus/src/fd1089_tables.rs", generate_fd1089_tables()))
+               ("../../s16-bus/src/fd1089_tables.rs", generate_fd1089_tables()),
+               ("../../s16-bus/src/fd1094_core.rs", generate_fd1094_core()))
     for file, text in outputs:
         if "--check" in sys.argv:
             if not check(folder / file, text):

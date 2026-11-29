@@ -1,8 +1,12 @@
 //! s16-bus — voir docs/ARCHITECTURE.md et les cartes tasks/.
 #![forbid(unsafe_code)]
 
+pub mod cipher;
 pub mod compare5250;
 pub mod fd1089;
+pub mod fd1094;
+#[rustfmt::skip]
+mod fd1094_core;
 #[rustfmt::skip]
 mod fd1089_tables;
 pub mod i8255;

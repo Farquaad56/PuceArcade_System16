@@ -122,6 +122,9 @@ impl Bus for Host68k<'_> {
             *self.irq4 = false;
         }
         self.hw.ack_mapper_irq(level);
+        if let Some(chip) = self.hw.fd1094() {
+            chip.interrupt();
+        }
         None
     }
 

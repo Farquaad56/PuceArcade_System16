@@ -10,7 +10,7 @@
 use s16_common::{Dips, InputState};
 use s16_gfx::mem::{VideoCtl, VideoMem};
 
-use crate::fd1089::Fd1089;
+use crate::cipher::Cipher;
 use crate::mainbus::{BusEffect, MainBus};
 use crate::mapper5195::Mapper;
 use crate::math5797::Math5797;
@@ -54,7 +54,7 @@ pub struct Bus16B {
     pub rom: Vec<u8>,
     pub rom_board: RomBoard16B,
     /// 68000 chiffré : la ROM reste chiffrée, chaque lecture est déchiffrée.
-    pub fd1089: Option<Fd1089>,
+    pub cipher: Option<Cipher>,
     pub workram: Vec<u16>,
     pub video: VideoMem,
     pub ctl: VideoCtl,
@@ -70,7 +70,7 @@ impl Bus16B {
         Self {
             rom,
             rom_board,
-            fd1089: None,
+            cipher: None,
             workram: vec![0; 0x2000],
             video: VideoMem::new(),
             ctl: VideoCtl::new(),
@@ -179,18 +179,22 @@ impl Bus16B {
     fn rom_word(&self, offset: usize, at: u32, opcode: bool) -> u16 {
         let low = self.rom.get(offset + 1).copied().unwrap_or(0xFF);
         let word = u16::from_be_bytes([self.rom[offset], low]);
-        match &self.fd1089 {
-            Some(chip) => chip.decrypt(at, word, opcode),
+        match &self.cipher {
+            Some(chip) => chip.rom_word(at, word, opcode),
             None => word,
         }
     }
 
     /// Lecture d'une instruction (codes fonction « programme » du 68000).
     pub fn fetch16(&mut self, addr: u32) -> u16 {
-        match self.resolve(addr, false) {
+        let word = match self.resolve(addr, false) {
             Some(Target::Rom(o, at)) => self.rom_word(o, at, true),
             _ => self.read16(addr),
+        };
+        if let Some(chip) = self.cipher.as_mut().and_then(Cipher::fd1094_mut) {
+            chip.fetched(addr, word);
         }
+        word
     }
 
     /// Mot des mémoires (ROM et RAM), sans effet de bord ; `None` ailleurs.

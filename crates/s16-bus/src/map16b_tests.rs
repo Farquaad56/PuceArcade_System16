@@ -133,7 +133,7 @@ fn encrypted_rom_decodes_by_cpu_address_and_access_kind() {
     let key: Vec<u8> = (0..KEY_LEN).map(|i| (i % 251 + 1) as u8).collect();
     let chip = Fd1089::new(Fd1089Kind::B, key).unwrap();
     let mut b = bus(RomBoard16B::B5358);
-    b.fd1089 = Some(chip.clone());
+    b.cipher = Some(crate::cipher::Cipher::Fd1089(chip.clone()));
     assert_eq!(b.read16(0x1234), chip.decrypt(0x1234, 0x091A, false));
     assert_eq!(b.fetch16(0x1234), chip.decrypt(0x1234, 0x091A, true));
     // fenêtre déplacée : l'adresse du processeur compte, pas la position dans la ROM

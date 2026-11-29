@@ -57,6 +57,7 @@ pub enum Fd1089Kind {
 pub enum Protection {
     None,
     Fd1089(Fd1089Kind),
+    Fd1094,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

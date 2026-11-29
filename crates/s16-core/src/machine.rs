@@ -75,6 +75,9 @@ impl Machine {
         self.z80.reset();
 
         self.hw.reset();
+        if let Some(chip) = self.hw.fd1094() {
+            chip.reset();
+        }
         self.fb = Framebuffer::new();
 
         // Reset timing state.
