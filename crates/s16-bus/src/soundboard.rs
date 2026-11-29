@@ -51,6 +51,12 @@ impl<I: SoundIo> SoundBoard<I> {
         self.write_done = st.2;
     }
 
+    /// Forget pending bus cycles and restart the time base (board reset).
+    pub fn reset(&mut self) {
+        self.time = 0;
+        self.set_port_state((0, None, false));
+    }
+
     /// Advance one T-state. Routes Z80 bus signals through the SoundIo trait.
     pub fn tick(&mut self, cpu: &mut Cpu) {
         // Build input pins for this tick based on previous outputs.

@@ -23,6 +23,14 @@ pub struct Machine {
     pub frame: u64,
     /// IRQ4 pending (held until acknowledged).
     pub irq4: bool,
+    /// Frame completion flag set by on_tick.
+    pub frame_done: bool,
+    /// Output image, written by the VBLANK event (T402).
+    pub fb: Framebuffer,
+    /// Tile ROM region.
+    pub tiles: Vec<u8>,
+    /// Sprite ROM region (big-endian words already decoded).
+    pub sprites: Vec<u16>,
 }
 
 impl Machine {
@@ -31,6 +39,7 @@ impl Machine {
         // Build the main bus with program ROM.
         let mut bus = s16_bus::map16a::Bus16A::new(0x40000);
         bus.load_rom(&game.maincpu);
+        bus.dips = game.dips;
 
         // Build sound board (Z80 + YM2151 + NullSample for tests).
         let sound_io = s16_bus::sound16a::Sound16A::new(
@@ -48,6 +57,10 @@ impl Machine {
             frame_start: 0,
             frame: 0,
             irq4: false,
+            frame_done: false,
+            fb: Framebuffer::new(),
+            tiles: game.tiles,
+            sprites: game.sprites,
         };
         machine.reset();
         machine
@@ -63,22 +76,26 @@ impl Machine {
         self.z80 = CpuZ80::new();
         self.z80.reset();
 
-        // Reset sound board timing.
-        self.sound.time = 0;
+        // I/O chip and video controls (RAM contents are kept).
+        self.bus.ppi = s16_bus::i8255::Ppi::new();
+        self.bus.ctl = Default::default();
+
+        // Sound board and pin server.
+        self.sound.reset();
+        self.sound.io.reset();
+        self.fb = Framebuffer::new();
 
         // Reset timing state.
         self.now = 0;
         self.frame_start = 0;
         self.frame = 0;
         self.irq4 = false;
+        self.frame_done = false;
     }
 
     /// Borrow the framebuffer (rendered image).
     pub fn framebuffer(&self) -> &Framebuffer {
-        // For now, return a static black frame; actual rendering happens in T706+.
-        // This is a placeholder that will be replaced when render_frame() is integrated.
-        static FB: std::sync::OnceLock<Framebuffer> = std::sync::OnceLock::new();
-        FB.get_or_init(Framebuffer::new)
+        &self.fb
     }
 
     /// Frames executed since reset.

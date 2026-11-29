@@ -15,12 +15,14 @@ pub struct Sound16A<S: SampleChip16A> {
     pub sample: S,
     /// Latch de données son (lecture Z80).
     pub latch: u8,
-    /// Niveau NMI (bas = actif).
+    /// true = NMI demandée au Z80 (l'hôte : port C bit 7 du PPI à 0).
     pub nmi: bool,
     /// Acknowledge du latch par le Z80.
     pub ack: bool,
     /// Échantillons mixés accumulés.
     out: Vec<f32>,
+    /// Dernière valeur CT transmise à la puce d'échantillons.
+    last_ct: u8,
 }
 
 impl<S: SampleChip16A> Sound16A<S> {
@@ -32,42 +34,52 @@ impl<S: SampleChip16A> Sound16A<S> {
             ym,
             sample,
             latch: 0,
-            nmi: true, // inactif au démarrage
+            nmi: false,
             ack: false,
             out: Vec::new(),
+            last_ct: 0,
         }
     }
 
     /// Avancer la carte jusqu'à l'instant donné. Génère les échantillons YM et mixe avec le DAC.
     pub fn advance(&mut self, now: Tick) {
-        // Convertir en horloges YM (4 MHz sur System 16A).
-        let ym_clocks = now / CLOCK_16A.ym;
-
-        // Avancer la puce YM2151 jusqu'à l'instant demandé.
-        self.ym.advance_to(ym_clocks);
-
-        // Récupérer les échantillons générés et mixer avec le DAC du 7751.
-        let ym_samples = self.ym.take_samples();
-        for s in &ym_samples {
-            // Avancer la puce d'échantillonnage à l'instant correspondant.
-            let sample_time = self.ym.time() * CLOCK_16A.ym;
-            self.sample.advance_to(sample_time);
-
-            // Mixage selon spec 03 : YM mono + DAC Q-DAC.
-            let ym_mono = (s[0] + s[1]) as f32 / 32768.0 * 0.43;
-            let dac_val = self.sample.dac() as i32 - 128;
-            let dac_out = dac_val as f32 / 128.0 * 0.4;
-
-            // Écrêter à [-1, 1].
-            let mixed = (ym_mono + dac_out).clamp(-1.0, 1.0);
-            self.out.push(mixed);
+        let target = now / CLOCK_16A.ym; // horloges YM
+        while self.ym.next_sample_clock() <= target {
+            let sample_clock = self.ym.next_sample_clock();
+            self.ym.advance_to(sample_clock);
+            self.sample.advance_to(sample_clock * CLOCK_16A.ym);
+            for s in self.ym.take_samples() {
+                self.mix(s);
+            }
         }
+        self.ym.advance_to(target);
+    }
 
-        // Transmettre la sortie CT du YM2151 à la puce d'échantillonnage si elle a changé.
+    /// Mixage spec 03 : YM mono + DAC (Q-DAC), écrêté à [-1, 1].
+    fn mix(&mut self, s: [i32; 2]) {
+        let ym_mono = (s[0] + s[1]) as f32 / 32768.0 * 0.43;
+        let dac_out = (i32::from(self.sample.dac()) - 128) as f32 / 128.0 * 0.4;
+        self.out.push((ym_mono + dac_out).clamp(-1.0, 1.0));
+    }
+
+    /// Transmet la sortie CT du YM2151 quand elle change (la valeur 0 compte : reset du 7751).
+    fn forward_ct(&mut self) {
         let ct = self.ym.ct();
-        if ct != 0 {
+        if ct != self.last_ct {
+            self.last_ct = ct;
             self.sample.ym_ct(ct);
         }
+    }
+
+    /// Remise à zéro (RESET de la carte). La puce d'échantillons est conservée.
+    pub fn reset(&mut self) {
+        self.ym.reset();
+        self.ram = [0; 0x800];
+        self.latch = 0;
+        self.nmi = false;
+        self.ack = false;
+        self.out.clear();
+        self.forward_ct();
     }
 
     /// Récupérer tous les échantillons mixés accumulés et vider le tampon.
@@ -91,7 +103,7 @@ impl<S: SampleChip16A> Sound16A<S> {
 impl<S: SampleChip16A> SoundIo for Sound16A<S> {
     fn mem_read(&mut self, addr: u16) -> u8 {
         match addr {
-            0x0000..=0x7FFF => self.rom[usize::from(addr)],
+            0x0000..=0x7FFF => self.rom.get(usize::from(addr)).copied().unwrap_or(0xFF),
             0xE800 => self.read_latch(),
             0xF800..=0xFFFF => self.ram[(addr - 0xF800) as usize],
             _ => 0xFF,
@@ -114,15 +126,17 @@ impl<S: SampleChip16A> SoundIo for Sound16A<S> {
 
     fn io_write(&mut self, port: u16, val: u8) {
         match port & 0xC0 {
-            0x00 => self.ym.write(port as u8, val),
+            0x00 => {
+                self.ym.write(port as u8, val);
+                self.forward_ct();
+            }
             0x80 => self.write_sample_command(val),
             _ => {}
         }
     }
 
     fn nmi_line(&mut self) -> bool {
-        // NMI actif quand le bit 7 de port C du PPI est à 0.
-        !self.nmi
+        self.nmi
     }
 
     fn int_line(&mut self) -> bool {
@@ -235,5 +249,15 @@ mod tests {
         // Lecture YM via port 0x01.
         let status = sound.io_read(0x01);
         assert_eq!(status & 0x80, 0x80); // Busy bit set after write.
+    }
+
+    #[test]
+    fn ct_changes_are_forwarded_including_zero() {
+        let mut sound = make_sound();
+        sound.io_write(0x00, 0x1B);
+        sound.io_write(0x01, 0xC0);
+        assert_eq!(sound.sample.ct, 3);
+        sound.io_write(0x01, 0x00);
+        assert_eq!(sound.sample.ct, 0);
     }
 }

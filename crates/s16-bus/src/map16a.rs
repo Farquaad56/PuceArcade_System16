@@ -97,9 +97,9 @@ impl Bus16A {
             return BusEffect::None;
         }
 
-        // E/S (T202) — pour l'instant lecture 0xFFFF
-        if Self::decode_region(addr, 0xC40000, 0xC43FFF, 0x39C000).is_some() {
-            return BusEffect::None;
+        // E/S (T202, io16a.rs)
+        if let Some(offset) = Self::decode_region(addr, 0xC40000, 0xC43FFF, 0x39C000) {
+            return self.io_write(offset, lds, data as u8);
         }
 
         // watchdog : sans effet
@@ -167,9 +167,9 @@ impl Bus16A {
             return self.video.paletteram[word_addr as usize];
         }
 
-        // E/S (T202) — pour l'instant lecture 0xFFFF
-        if Self::decode_region(addr, 0xC40000, 0xC43FFF, 0x39C000).is_some() {
-            return 0xFFFF;
+        // E/S (T202, io16a.rs)
+        if let Some(offset) = Self::decode_region(addr, 0xC40000, 0xC43FFF, 0x39C000) {
+            return self.io_read(offset);
         }
 
         // watchdog : lecture 0xFFFF
@@ -290,10 +290,12 @@ mod tests {
     }
 
     #[test]
-    fn io_read_returns_ffff_for_now() {
+    fn io_area_is_wired_to_io_chips() {
         let mut bus = Bus16A::new(0x40000);
-        // E/S pas encore implémentée (T202) : lecture 0xFFFF
-        assert_eq!(bus.read_word(0xC40000), 0xFFFF);
+        // PPI : latch du port A à 0, octet haut à 0xFF ; zone non décodée : 0xFFFF.
+        assert_eq!(bus.read_word(0xC40000), 0xFF00);
+        assert_eq!(bus.read_word(0xC41002), 0xFF00 | u16::from(bus.inputs.p1));
+        assert_eq!(bus.read_word(0xC43000), 0xFFFF);
     }
 
     #[test]

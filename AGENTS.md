@@ -32,6 +32,11 @@ API des CPU : `ref/cps1/ref/cpu-crates/` (lire `src/bus.rs` avant d'écrire un h
 3 essais max sur le même échec, puis réduire, noter dans STATE.md « Blocage », passer la carte `blocked`. Un test d'exécution CPU qui échoue :
 vérifier d'abord que le programme de test s'exécute (PC attendu, vecteurs en 0x000000/0x000004). Un échec du gate n'est jamais « préexistant ».
 
+## Tests qui ne rendent pas la main
+Un test de plus de 60 s sans ROM est un bug (boucle sans fin) : NE PAS attendre ni relancer. Arrêter, lancer avec `-- --test-threads=1`
+pour trouver le nom, puis corriger. Programmes 68000 de test : recopier les octets de la carte À L'IDENTIQUE
+(`MOVE.B #imm,abs.L` = `13 FC 00 ii aa aa aa aa` ; port du PPI = adresse IMPAIRE). Après `run_frame`, vérifier d'abord PC et `!is_halted()`.
+
 ## Interdits
 Modifier `puce-m68k`, `puce-z80`, `puce-jamma*`, `s16-common`, les Cargo.toml (sauf carte qui le demande), les fichiers générés, `ref/`,
 les oracles `tests-data/` ; désactiver ou affaiblir un test ; commit de ROM, capture ou sauvegarde ; web pendant le développement

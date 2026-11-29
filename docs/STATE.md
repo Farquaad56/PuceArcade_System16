@@ -1,6 +1,6 @@
 # STATE — journal de passation (garder < 150 lignes ; au-delà, résumer les entrées anciennes)
 ## Phase courante
-P0 Fondations. Prochaine carte : T000.
+P4 Intégration 16A. Prochaine carte : T402.
 ## Fait
 - (conception, Claude, 2026-11-28) workspace de 10 crates qui compilent ; s16-common complet (testé) ; s16-cart : romset.rs + romsets_data.rs
   généré (shinobi, shinobi1d, shinobi5, shinobi2d, shinobi6) ; specs 00-05 ; ADR 001-003 ; ref/ (MAME 0.287 tag mame0287, copies du projet CPS1) ;
@@ -27,3 +27,8 @@ P0 Fondations. Prochaine carte : T000.
 - (T305, rust-dev, 2026-11-29) s16-gfx sprites16a.rs créé ; draw_sprites_16a() implémente le rendu des sprites System 16A selon spec 02 §Sprites et ref/mame-sega/sega16sp.cpp (lignes 474-635) ; extraction attributs, boucle de lignes avec pitch wrapping, lecture ROM par banque (addr & 0x7FFF), modes non-flip (pré-incrément) et flip bit 15 (pré-décrément), transparence pixels 0/15, terminaison ligne sur pixel 15 ; PORT-NOTE : mot 7 de travail MAME devient variable locale work_addr. 3 tests passent incluant valeurs spécifiées (sprite top=0 bottom=2 xpos=189 pitch=1 addr=0 colpri=couleur1/prio2/banque0 rom[1]=0x123F -> ligne y=1 pixels 0..3 = 0x0811,0x0812,0x0813,vide ; data[0]>>8>0xF0 arrête liste ; addr bit 15 lecture inversée). Gate OK. Prochaine carte : T400.
 - (T306, rust-dev, 2026-11-29) s16-gfx render.rs créé ; render_frame() orchestre la composition complète selon spec 02 §Priorités et MAME segas16a.cpp l.380-451 : fond opaque (cat 0 puis 1), fond transparent avec priorité (pri|=1/2), premier plan (pri|=2/4), texte (pri|=4/8), sprites avec mélange de priorité et effet ombre/surbrillance ; conversion indices->RGB via build_lut(). Board::System16B -> image noire (T706). 7 tests passent incluant valeurs spécifiées (display off -> noir, sprite prio 0 caché par pri 2, sprite prio 1 visible sur pri 0, effet index +2048, index normal 0x400|(pix&0x3FF), rendu déterministe). Gate OK. Prochaine carte : T400.
 - (T400, rust-dev, 2026-11-29) s16-core machine.rs + testutil.rs créés ; Machine { cpu: Cpu68k, bus: Bus16A, sound: SoundBoard<Sound16A<NullSample>>, z80, now, frame_start, frame, irq4 } avec new(game), reset(), framebuffer(), frame_count(), set_inputs(), set_dips(), take_audio() ; testutil::synthetic_game(program) construit un jeu synthétique Shinobi 256 Ko avec vecteurs SSP=0x00C73F00/PC=0x00000400 et programme en 0x400. 6 tests passent (construction_resets_state, reset_clears_timing, framebuffer_is_black_320x224, set_inputs_propagates_to_bus, set_dips_propagates_to_bus, take_audio_empty_on_fresh_machine). Gate OK. Prochaine carte : T500.
+- (T401, débloquée par Claude, 2026-11-29) CAUSE : test aux octets faux -> 68000 en double faute ; `step_clock` rend alors `None` sans `on_tick`,
+  `run_frame` bouclait sans fin. CORRIGÉ : l'ordonnanceur avance le temps quand le CPU est arrêté. Corrigés aussi : E/S 16A (T202) jamais
+  branchées sur Bus16A (structure Io16a supprimée) ; YM2151 jamais avancé et acquittement pc6 absent dans l'hôte ; NMI et CT de Sound16A (T205) ;
+  Machine sans fb/tiles/sprites ni DIP du jeu (T400) ; gate.ps1 limite les tests à 5 min. Gate OK. PIÈGE : « module écrit » ne veut pas dire
+  « branché » : chaque carte doit être testée à travers la Machine quand c'est possible. Prochaine carte : T402.

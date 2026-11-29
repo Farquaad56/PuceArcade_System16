@@ -1,10 +1,11 @@
 //! s16-core — voir docs/ARCHITECTURE.md et les cartes tasks/.
 #![forbid(unsafe_code)]
 
+pub mod host68k;
 pub mod machine;
-
-#[cfg(test)]
-mod testutil;
+pub mod sched;
+/// Jeu synthétique, public pour les tests d'intégration et ceux de s16-gui.
+pub mod testutil;
 
 #[cfg(test)]
 mod smoke {
