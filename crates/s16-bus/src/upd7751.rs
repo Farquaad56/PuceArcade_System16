@@ -197,6 +197,36 @@ mod tests {
         assert_eq!(c.board.p2_in(), 0xdf);
     }
 
+    /// Séquence relevée sur le Z80 de Shinobi : reset, commande, impulsion INT.
+    #[test]
+    #[ignore] // ROMs requises
+    fn shinobi_sample_drives_the_dac() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let cfg = s16_cart::config::Config::load(&root.join("s16.toml")).expect("s16.toml");
+        let game = s16_cart::game::load_game(&cfg, "shinobi").expect("ROMs de shinobi");
+        let mut c = Upd7751::new(&game.upd7751, game.upd7751data);
+        let ms = CLOCK_16A.tick_hz / 1000;
+        let mut t = 0;
+        let mut run = |c: &mut Upd7751, ticks: Tick| {
+            t += ticks;
+            c.advance_to(t);
+        };
+        c.ym_ct(2);
+        run(&mut c, ms / 20);
+        c.ym_ct(3);
+        run(&mut c, 10 * ms);
+        c.command(0xdc);
+        c.ym_ct(1);
+        run(&mut c, ms / 20);
+        c.ym_ct(3);
+        let mut values = std::collections::BTreeSet::new();
+        for _ in 0..2000 {
+            run(&mut c, ms / 10);
+            values.insert(c.dac());
+        }
+        assert!(values.len() >= 16, "{} valeurs de DAC", values.len());
+    }
+
     #[test]
     fn reset_returns_to_power_on() {
         let mut c = chip(&[0x23, 0x11, 0x39]);
