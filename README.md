@@ -1,13 +1,23 @@
 # PuceArcade System16
-Émulateur Sega System 16A / 16B en Rust. Priorité : **Shinobi**. Référence : MAME 0.287.
+Émulateur Sega System 16A / 16B et System 18 en Rust. Priorité : **Shinobi**. Référence : MAME 0.287.
 CPU : [puce-m68k](https://github.com/Farquaad56/CPU-Motorola_68K_Crates_Rust), [puce-z80](https://github.com/Farquaad56/CPU-Zilog-Z80_Crates_Rust) ;
 frontal : [PuceArcade_JammaGui_Crates](https://github.com/Farquaad56/PuceArcade_JammaGui_Crates). Aucune ROM n'est fournie.
 ## Jeux
 La fenêtre « Jeux » liste les 184 jeux System 16 de MAME, étiquetés System 16A, 16B ou 16C, avec un filtre par système.
-**149 jeux jouables** (liste : `supported_games()` dans `crates/s16-cart/src/game.rs`) : ceux sans protection CPU ou
+**152 jeux jouables**, dont 149 sur System 16 (liste : `supported_games()` dans `crates/s16-cart/src/game.rs`) : ceux sans protection CPU ou
 protégés par un FD1089A/B, un FD1094, un microcontrôleur i8751 ou un Z80 son chiffré MC-8123, à commandes standard (plus Passing Shot 4 joueurs, SDI / Defense, Dunk Shot et Quartet), dont Shinobi, Golden Axe, Altered Beast, Alien Syndrome,
 Fantasy Zone, Tetris et Wonder Boy III (le suffixe `d` désigne une version déjà déchiffrée). Les autres sont affichés
 « non pris en charge » : protection 315-5177, autres commandes spéciales, cartes bootleg ou System 16C.
+
+### System 18
+
+Seul **Shadow Dancer** est pris en charge : `shdancer` (monde), `shdancer1` (États-Unis) et `shdancerj`
+(Japon). Image 320 x 224 à 57,23 Hz, son à 55 556 Hz (2 x YM3438 et RF5C68), vidéo System 16B mêlée au
+VDP 315-5313.
+
+Limites : les autres jeux System 18 sont affichés « non pris en charge » ; le PSG du VDP n'est pas émulé
+(il est muet sur cette carte, comme dans MAME) ; la comparaison des images avec MAME est décrite dans
+`docs/STATE.md`.
 
 ### Commandes spéciales
 

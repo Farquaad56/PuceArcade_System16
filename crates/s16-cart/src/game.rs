@@ -185,6 +185,10 @@ pub fn supported_games() -> &'static [&'static str] {
         "altbeast4",
         "aliensyn7",
         "cencourt",
+        // System 18
+        "shdancer",
+        "shdancer1",
+        "shdancerj",
     ]
 }
 

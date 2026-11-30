@@ -124,8 +124,8 @@ mod tests {
         // T901 : 41 S16A + 141 S16B + 2 S16C + 52 S18 = 236 jeux au catalogue.
         assert_eq!(g.len(), 236);
         assert!(g.iter().all(|e| !e.available));
-        // supported_games() n'a pas changé (T920 ajoutera shdancer).
-        assert_eq!(g.iter().filter(|e| e.supported).count(), 149);
+        // T920 : les trois sets de Shadow Dancer (System 18) s'ajoutent.
+        assert_eq!(g.iter().filter(|e| e.supported).count(), 152);
         assert_eq!(g[0].kind, GameKind::Original);
         assert_eq!(d.default_game().as_deref(), Some("shinobi"));
         assert_eq!(d.saves_dir(), dir.join("saves"));

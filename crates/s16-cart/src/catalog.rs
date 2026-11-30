@@ -81,6 +81,10 @@ mod tests {
 
     #[test]
     fn supported_games_agree_with_their_romsets() {
+        assert_eq!(supported_games().len(), 152);
+        for name in ["shdancer", "shdancer1", "shdancerj"] {
+            assert!(supported_games().contains(&name), "{name}");
+        }
         for name in supported_games() {
             let (g, set) = (get(name), find_set(name).unwrap());
             assert_eq!(g.title, set.title);

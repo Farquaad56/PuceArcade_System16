@@ -72,7 +72,11 @@ fn panel_size(controls: Controls) -> (u8, u8) {
 pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
     let (players, buttons) = panel_size(set.controls);
     BoardInfo {
-        system: "Sega System 16".into(),
+        system: match set.board {
+            Board::System18 => "Sega System 18",
+            Board::System16A | Board::System16B => "Sega System 16",
+        }
+        .into(),
         name: set.name.into(),
         title: set.title.into(),
         players,
@@ -216,6 +220,23 @@ pub(crate) mod tests {
             .dips
             .iter()
             .all(|d| d.settings.iter().any(|s| s.value == d.default)));
+    }
+
+    #[test]
+    fn board_info_of_shadow_dancer() {
+        let game = s16_core::testutil::synthetic_game_18(&[0x60, 0xFE]);
+        let mut b = S16Board::new(game);
+        let i = b.info().clone();
+        assert_eq!(
+            (i.system.as_str(), i.name.as_str()),
+            ("Sega System 18", "shdancer")
+        );
+        assert_eq!((i.video.width, i.video.height), (320, 224));
+        assert!((i.video.refresh_hz - 57.23).abs() < 0.01);
+        assert_eq!(i.audio.sample_rate, 55_556.0);
+        b.run_frame();
+        assert_eq!(b.video().pixels.len(), 320 * 224);
+        assert!(!crate::debug_video::registers(&b.machine).is_empty());
     }
 
     #[test]
