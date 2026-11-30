@@ -52,7 +52,8 @@ impl Hw16B {
             RomBoard::B5521 | RomBoard::B5704 => RomBoard16B::B5521,
             RomBoard::B5358Small => RomBoard16B::B5358Small,
             RomBoard::B5797 => RomBoard16B::B5797,
-            RomBoard::B5358 | RomBoard::None => RomBoard16B::B5358,
+            // T901 : Shadow Dancer (System 18) utilise le même câblage que la B5358.
+            RomBoard::B5358 | RomBoard::None | RomBoard::S18Shadow => RomBoard16B::B5358,
         };
         let mut bus = Bus16B::new(std::mem::take(&mut game.maincpu), rom_board);
         bus.dips = game.dips;

@@ -4,10 +4,10 @@
 use crate::config::Config;
 use crate::dips::game_dips;
 use crate::error::CartError;
-use crate::regions::build_region;
+use crate::regions::{build_region, build_region_with_erase};
 use crate::romset::{find_set, Protection, RomSet};
 use crate::source::sources_for;
-use s16_common::Dips;
+use s16_common::{Board, Dips};
 
 /// Jeu chargé en mémoire avec toutes ses régions.
 pub struct Game {
@@ -221,7 +221,12 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
     let soundcpu_region = set
         .region("soundcpu")
         .ok_or_else(|| CartError::Config(format!("{}: région soundcpu manquante", name)))?;
-    let soundcpu = build_region(name, soundcpu_region, &src, cfg.allow_bad_crc)?;
+    // T901 : System 18 utilise ROMREGION_ERASEFF (remplissage à 0xFF).
+    let soundcpu = if set.board == Board::System18 {
+        build_region_with_erase(name, soundcpu_region, &src, cfg.allow_bad_crc, 0xFF)?
+    } else {
+        build_region(name, soundcpu_region, &src, cfg.allow_bad_crc)?
+    };
 
     // uPD7751 : optionnel (présent sur 16A).
     let upd7751 = if set.has_upd7751 {
