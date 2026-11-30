@@ -644,7 +644,7 @@
     ],
     "file": "tasks/T900.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T901",

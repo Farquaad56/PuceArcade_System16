@@ -2,6 +2,7 @@
 ## Phase courante
 Projet terminé : les 58 cartes sont faites. Restent les vérifications listées dans docs/QUESTIONS.md.
 ## Fait
+- (T900, rust-dev, 2026-11-30) System 18 board support : Board::System18 variant ajouté à s16-common/clock.rs avec CLOCK_18 (tick_hz=29,988,520,000,000 ; m68k=10 MHz, z80=8 MHz, YM3438=8 MHz) ; méthode Board::audio_hz() retourne 55,556 Hz pour System 18 (vs 62,500 Hz pour 16A/16B) ; tous les match sur Board mis à jour avec bras provisoires T917 (Hw::new construit Hw::B, rendu utilise 16B, catalogue CatalogSystem::S18) ; frontal et dump_audio utilisent board.audio_hz() au lieu de la constante AUDIO_HZ. Tests : system18_dividers_are_exact + audio_hz_per_board passent. Gate OK (fmt, clippy, tests workspace). Prochaine carte : T901.
 - (protection MC-8123, Claude, 2026-11-30) 149 jeux jouables : shinobi3, shinobi4, altbeast2, altbeast4, aliensyn7,
   cencourt. Seul le Z80 son est chiffré (32 Ko fixes) : s16-bus/mc8123.rs (port de ref/mame-sega/mc8123.cpp) ;
   SoundIo::opcode_read sert les cycles M1 (puce-z80 non modifiée). Protection::Mc8123 ; clé dans la région « key ».
