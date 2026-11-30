@@ -31,7 +31,11 @@ impl super::machine::Machine {
     /// Une horloge du 68000 ; le reste de la machine suit par `on_tick`.
     pub(crate) fn clock_cpu(&mut self) {
         let boundary = self.cpu.at_instruction_boundary();
-        let held = self.hw.cpu_held() || (boundary && self.hw.cpu_stalled());
+        let stalled = boundary && self.hw.cpu_stalled();
+        let held = self.hw.cpu_held() || stalled;
+        if stalled {
+            self.hw.stalled_clock();
+        }
         if !held && boundary {
             let r = &self.cpu.regs;
             if let Some(chip) = self.hw.fd1094() {

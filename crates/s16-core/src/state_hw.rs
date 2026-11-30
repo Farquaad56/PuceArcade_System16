@@ -14,6 +14,7 @@ use s16_common::Tick;
 use s16_gfx::mem::Latch16B;
 use serde::{Deserialize, Serialize};
 
+use crate::board18::Hw18State;
 use crate::hw::Hw;
 use crate::mcu::McuState;
 use crate::mcu16a::McuLines;
@@ -43,6 +44,8 @@ pub(crate) enum HwState {
     Mcu(Box<HwState>, McuState),
     /// Carte 16A avec i8751 : la puce et les lignes qu'elle commande (variante ajoutée en fin).
     Mcu16A(Box<HwState>, McuState, McuLines),
+    /// System 18 (variante ajoutée en fin).
+    S18(Box<Hw18State>),
 }
 
 impl HwState {
@@ -65,6 +68,7 @@ impl HwState {
                 Some(mcu) => HwState::Mcu16A(Box::new(base), mcu.save_state(), h.lines),
                 None => base,
             },
+            Hw::S(_) => base,
         }
     }
 
@@ -92,6 +96,7 @@ impl HwState {
                 flags: [h.latch_done, h.cpu_held, h.cpu_release],
                 mapper_irq: h.mapper_irq,
             },
+            Hw::S(h) => HwState::S18(Box::new(h.save_state())),
         }
     }
 
@@ -125,6 +130,7 @@ impl HwState {
                     Err("savestate : horloge du uPD7759 incohérente".to_string())
                 }
             }
+            (HwState::S18(state), Hw::S(_)) => state.validate(sound_time),
             _ => Err("savestate : autre carte mère".to_string()),
         }
     }
@@ -194,6 +200,7 @@ impl HwState {
                 [h.latch_done, h.cpu_held, h.cpu_release] = flags;
                 h.mapper_irq = mapper_irq;
             }
+            (HwState::S18(state), Hw::S(h)) => h.load_state(*state),
             // exclu par `validate`
             _ => {}
         }

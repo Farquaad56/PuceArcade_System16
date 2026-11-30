@@ -12,6 +12,7 @@ pub use s16_common::video::Framebuffer;
 pub const FRAME_HZ: f64 = 60.0;
 
 pub mod board16b;
+pub mod board18;
 pub mod controls;
 pub mod debug;
 pub mod host68k;
@@ -22,10 +23,13 @@ pub mod mcu16a;
 pub mod mcu_sim;
 pub mod sched;
 pub mod state;
+#[cfg(test)]
+mod state18_tests;
 mod state_hw;
 /// Jeu synthétique, public pour les tests d'intégration et ceux de s16-gui.
 pub mod testutil;
 pub mod vblank;
+mod video18;
 
 #[cfg(test)]
 mod smoke {

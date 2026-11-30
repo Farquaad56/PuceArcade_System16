@@ -1,4 +1,4 @@
-//! Machine System 16 (16A ou 16B) : construction, reset, accesseurs.
+//! Machine System 16 (16A ou 16B) et System 18 : construction, reset, accesseurs.
 //! spec: docs/spec/00-clock-timing.md, docs/ARCHITECTURE.md §Ordonnanceur
 
 use puce_m68k::cpu::Cpu as Cpu68k;
@@ -9,6 +9,7 @@ use s16_common::input::{Dips, InputState};
 use s16_common::video::Framebuffer;
 
 use crate::board16b::Hw16B;
+use crate::board18::Hw18;
 pub use crate::hw::{Hw, Hw16A, SoundBoard16A};
 
 /// Machine state.
@@ -109,29 +110,44 @@ impl Machine {
     pub fn hw16a(&self) -> Option<&Hw16A> {
         match &self.hw {
             Hw::A(h) => Some(h),
-            Hw::B(_) => None,
+            Hw::B(_) | Hw::S(_) => None,
         }
     }
 
     pub fn hw16a_mut(&mut self) -> Option<&mut Hw16A> {
         match &mut self.hw {
             Hw::A(h) => Some(h),
-            Hw::B(_) => None,
+            Hw::B(_) | Hw::S(_) => None,
         }
     }
 
     /// Matériel 16B, si la machine en est une.
     pub fn hw16b(&self) -> Option<&Hw16B> {
         match &self.hw {
-            Hw::A(_) => None,
             Hw::B(h) => Some(h),
+            Hw::A(_) | Hw::S(_) => None,
         }
     }
 
     pub fn hw16b_mut(&mut self) -> Option<&mut Hw16B> {
         match &mut self.hw {
-            Hw::A(_) => None,
             Hw::B(h) => Some(h),
+            Hw::A(_) | Hw::S(_) => None,
+        }
+    }
+
+    /// Matériel System 18, si la machine en est une.
+    pub fn hw18(&self) -> Option<&Hw18> {
+        match &self.hw {
+            Hw::S(h) => Some(h),
+            Hw::A(_) | Hw::B(_) => None,
+        }
+    }
+
+    pub fn hw18_mut(&mut self) -> Option<&mut Hw18> {
+        match &mut self.hw {
+            Hw::S(h) => Some(h),
+            Hw::A(_) | Hw::B(_) => None,
         }
     }
 

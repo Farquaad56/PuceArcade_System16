@@ -11,12 +11,13 @@ use s16_bus::special_io::{ExtraInputs, SpecialIo};
 use s16_bus::upd7751::Upd7751;
 use s16_cart::game::Game;
 use s16_cart::romset::{McuSim, Protection};
-use s16_common::clock::{Board, ClockSpec, CLOCK_16A, CLOCK_16B};
+use s16_common::clock::{Board, ClockSpec, CLOCK_16A, CLOCK_16B, CLOCK_18};
 use s16_common::input::{Dips, InputState};
 use s16_common::Tick;
 use s16_gfx::mem::{Latch16B, VideoCtl, VideoMem};
 
 use crate::board16b::Hw16B;
+use crate::board18::Hw18;
 use crate::mcu::Mcu;
 use crate::mcu16a::McuLines;
 
@@ -107,14 +108,17 @@ pub(crate) fn mcu_sim_of(game: &Game) -> Option<McuSim> {
 pub enum Hw {
     A(Box<Hw16A>),
     B(Box<Hw16B>),
+    /// System 18.
+    S(Box<Hw18>),
 }
 
 /// Exécute la même expression sur le matériel présent (champs de même nom).
-macro_rules! both {
+macro_rules! every {
     ($hw:expr, $h:ident => $e:expr) => {
         match $hw {
             Hw::A($h) => $e,
             Hw::B($h) => $e,
+            Hw::S($h) => $e,
         }
     };
 }
@@ -123,69 +127,73 @@ impl Hw {
     pub fn new(game: &mut Game) -> Self {
         match game.set.board {
             Board::System16A => Hw::A(Box::new(Hw16A::new(game))),
-            // T917 : System 18 utilise le matériel 16B en attendant s16-vdp315/s16-ym3438.
-            Board::System16B | Board::System18 => Hw::B(Box::new(Hw16B::new(game))),
+            Board::System16B => Hw::B(Box::new(Hw16B::new(game))),
+            Board::System18 => Hw::S(Box::new(Hw18::new(game))),
         }
     }
 
     pub fn board(&self) -> Board {
         match self {
             Hw::A(_) => Board::System16A,
-            // T917 : System 18 est mappé sur B pour l'instant.
             Hw::B(_) => Board::System16B,
+            Hw::S(_) => Board::System18,
         }
     }
 
     pub fn clock(&self) -> ClockSpec {
         match self {
             Hw::A(_) => CLOCK_16A,
-            // T917 : System 18 est mappé sur B pour l'instant.
             Hw::B(_) => CLOCK_16B,
+            Hw::S(_) => CLOCK_18,
         }
     }
 
     pub fn reset(&mut self) {
-        both!(self, h => h.reset())
+        every!(self, h => h.reset())
     }
 
     pub fn video(&self) -> &VideoMem {
-        both!(self, h => &h.bus.video)
+        every!(self, h => &h.bus.video)
     }
 
     pub fn video_mut(&mut self) -> &mut VideoMem {
-        both!(self, h => &mut h.bus.video)
+        every!(self, h => &mut h.bus.video)
     }
 
     pub fn ctl(&self) -> &VideoCtl {
-        both!(self, h => &h.bus.ctl)
+        every!(self, h => &h.bus.ctl)
     }
 
     pub fn ctl_mut(&mut self) -> &mut VideoCtl {
-        both!(self, h => &mut h.bus.ctl)
+        every!(self, h => &mut h.bus.ctl)
     }
 
     pub fn workram(&self) -> &[u16] {
-        both!(self, h => &h.bus.workram)
+        every!(self, h => &h.bus.workram)
     }
 
     pub fn inputs(&self) -> InputState {
-        both!(self, h => h.bus.inputs)
+        every!(self, h => h.bus.inputs)
     }
 
     pub fn set_inputs(&mut self, inputs: InputState) {
-        both!(self, h => h.bus.inputs = inputs)
+        every!(self, h => h.bus.inputs = inputs)
     }
 
     pub fn set_extra_inputs(&mut self, extra: ExtraInputs) {
-        both!(self, h => h.bus.special.inputs = extra)
+        match self {
+            Hw::A(h) => h.bus.special.inputs = extra,
+            Hw::B(h) => h.bus.special.inputs = extra,
+            Hw::S(_) => {}
+        }
     }
 
     pub fn dips(&self) -> Dips {
-        both!(self, h => h.bus.dips)
+        every!(self, h => h.bus.dips)
     }
 
     pub fn set_dips(&mut self, dips: Dips) {
-        both!(self, h => h.bus.dips = dips)
+        every!(self, h => h.bus.dips = dips)
     }
 
     /// Verrouillage de défilement (nul en 16A).
@@ -193,6 +201,7 @@ impl Hw {
         match self {
             Hw::A(_) => Latch16B::new(),
             Hw::B(h) => h.latch,
+            Hw::S(h) => h.latch,
         }
     }
 
@@ -200,68 +209,81 @@ impl Hw {
         match self {
             Hw::A(_) => IDENTITY_BANKS,
             Hw::B(h) => h.sprite_banks(),
+            Hw::S(_) => IDENTITY_BANKS,
         }
     }
 
     pub fn read16(&mut self, addr: u32) -> u16 {
-        both!(self, h => h.bus.read16(addr))
+        every!(self, h => h.bus.read16(addr))
     }
 
     pub fn cipher(&self) -> Option<&Cipher> {
-        both!(self, h => h.bus.cipher.as_ref())
+        match self {
+            Hw::A(h) => h.bus.cipher.as_ref(),
+            Hw::B(h) => h.bus.cipher.as_ref(),
+            Hw::S(_) => None,
+        }
     }
 
     /// La puce FD1094 du jeu : elle suit les instructions, les interruptions et le reset.
     pub fn fd1094(&mut self) -> Option<&mut Fd1094> {
-        both!(self, h => h.bus.cipher.as_mut().and_then(Cipher::fd1094_mut))
+        match self {
+            Hw::A(h) => h.bus.cipher.as_mut().and_then(Cipher::fd1094_mut),
+            Hw::B(h) => h.bus.cipher.as_mut().and_then(Cipher::fd1094_mut),
+            Hw::S(_) => None,
+        }
     }
 
     /// Lecture d'une instruction (différente d'une donnée sur un 68000 chiffré).
     pub fn fetch16(&mut self, addr: u32) -> u16 {
-        both!(self, h => h.bus.fetch16(addr))
+        match self {
+            Hw::A(h) => h.bus.fetch16(addr),
+            Hw::B(h) => h.bus.fetch16(addr),
+            Hw::S(h) => h.bus.read16(addr),
+        }
     }
 
     pub fn write16(&mut self, addr: u32, uds: bool, lds: bool, data: u16) {
-        both!(self, h => h.write(addr, uds, lds, data))
+        every!(self, h => h.write(addr, uds, lds, data))
     }
 
     /// Mot des mémoires du 68000, sans effet de bord.
     pub fn peek_word(&self, addr: u32) -> Option<u16> {
-        both!(self, h => h.bus.peek_word(addr))
+        every!(self, h => h.bus.peek_word(addr))
     }
 
     /// Octet de l'espace Z80, sans effet de bord.
     pub fn peek_z80(&self, addr: u16) -> u8 {
-        both!(self, h => h.sound.io.peek(addr))
+        every!(self, h => h.sound.io.peek(addr))
     }
 
     pub fn sound_time(&self) -> Tick {
-        both!(self, h => h.sound.time)
+        every!(self, h => h.sound.time)
     }
 
     /// État du serveur de broches du Z80 (savestates).
     pub fn sound_port(&self) -> (u64, Option<u8>, bool) {
-        both!(self, h => h.sound.port_state())
+        every!(self, h => h.sound.port_state())
     }
 
     pub fn set_sound_port(&mut self, port: (u64, Option<u8>, bool), time: Tick) {
-        both!(self, h => {
+        every!(self, h => {
             h.sound.set_port_state(port);
             h.sound.time = time;
         })
     }
 
     pub fn set_workram(&mut self, workram: Vec<u16>) {
-        both!(self, h => h.bus.workram = workram)
+        every!(self, h => h.bus.workram = workram)
     }
 
     pub fn sound_tick(&mut self, z80: &mut puce_z80::Cpu) {
-        both!(self, h => h.sound_tick(z80))
+        every!(self, h => h.sound_tick(z80))
     }
 
     /// Échantillons mono mixés par la carte son.
     pub fn take_audio(&mut self) -> Vec<f32> {
-        both!(self, h => h.sound.io.take_audio())
+        every!(self, h => h.sound.io.take_audio())
     }
 
     /// Le 68000 est-il tenu en reset par le mapper ?
@@ -269,22 +291,42 @@ impl Hw {
         match self {
             Hw::A(h) => h.lines.cpu_held,
             Hw::B(h) => h.cpu_held,
+            Hw::S(h) => h.cpu_held,
         }
     }
 
-    /// Le microcontrôleur arrête-t-il le 68000 (entre deux instructions) ?
+    /// Le microcontrôleur ou un DMA arrête-t-il le 68000 (entre deux instructions) ?
     pub fn cpu_stalled(&self) -> bool {
-        matches!(self, Hw::B(h) if h.mcu.as_ref().is_some_and(|m| m.stall > 0))
+        match self {
+            Hw::A(_) => false,
+            Hw::B(h) => h.mcu.as_ref().is_some_and(|m| m.stall > 0),
+            Hw::S(h) => h.stall > 0,
+        }
+    }
+
+    /// Le 68000 vient de passer une horloge arrêté : le DMA en cours avance d'autant.
+    pub fn stalled_clock(&mut self) {
+        if let Hw::S(h) = self {
+            h.stall = h.stall.saturating_sub(CLOCK_18.m68k);
+        }
     }
 
     /// La carte porte-t-elle un microcontrôleur ?
     pub fn has_mcu(&self) -> bool {
-        both!(self, h => h.mcu.is_some())
+        match self {
+            Hw::A(h) => h.mcu.is_some(),
+            Hw::B(h) => h.mcu.is_some(),
+            Hw::S(_) => false,
+        }
     }
 
     /// Fait avancer le microcontrôleur jusqu'à `now`.
     pub fn run_mcu(&mut self, now: Tick, vblank: bool) {
-        both!(self, h => h.run_mcu(now, vblank))
+        match self {
+            Hw::A(h) => h.run_mcu(now, vblank),
+            Hw::B(h) => h.run_mcu(now, vblank),
+            Hw::S(_) => {}
+        }
     }
 
     /// Consomme le front de relâche du reset.
@@ -292,6 +334,7 @@ impl Hw {
         match self {
             Hw::A(h) => std::mem::take(&mut h.lines.cpu_release),
             Hw::B(h) => std::mem::take(&mut h.cpu_release),
+            Hw::S(h) => std::mem::take(&mut h.cpu_release),
         }
     }
 
@@ -300,27 +343,38 @@ impl Hw {
         match self {
             Hw::A(h) => h.lines.irq,
             Hw::B(h) => h.mapper_irq,
+            Hw::S(h) => h.mapper_irq,
         }
     }
 
     pub fn ack_mapper_irq(&mut self, level: u8) {
-        if let Hw::B(h) = self {
-            if h.mapper_irq == level {
-                h.mapper_irq = 0;
-            }
+        let pending = match self {
+            Hw::A(_) => return,
+            Hw::B(h) => &mut h.mapper_irq,
+            Hw::S(h) => &mut h.mapper_irq,
+        };
+        if *pending == level {
+            *pending = 0;
         }
     }
 
     /// Début d'une trame.
     pub fn new_frame(&mut self) {
-        if let Hw::B(h) = self {
-            h.latch_done = false;
+        match self {
+            Hw::A(_) => {}
+            Hw::B(h) => h.latch_done = false,
+            Hw::S(h) => h.latch_done = false,
         }
     }
 
     pub fn latch_event(&mut self, now: Tick, frame_start: Tick) {
-        if let Hw::B(h) = self {
-            h.latch_event(now, frame_start);
+        match self {
+            Hw::A(_) => {}
+            Hw::B(h) => h.latch_event(now, frame_start),
+            Hw::S(h) => {
+                h.line_events(now);
+                h.latch_event(now, frame_start);
+            }
         }
     }
 }

@@ -68,12 +68,26 @@ impl Host68k<'_> {
         }
     }
 
+    /// System 18 : le VDP lit la position horizontale de l'accès.
+    fn before_access(&mut self) {
+        if let Hw::S(h) = &mut *self.hw {
+            h.set_hpos(*self.now);
+        }
+    }
+
     /// Un T-state du Z80 et de sa carte.
     pub(crate) fn sound_tick(&mut self) {
         self.hw.sound_tick(self.z80);
     }
 
     fn render(&mut self) {
+        if let Hw::S(h) = &mut *self.hw {
+            // la ligne 224 commence avant l'image et l'IRQ4
+            h.line_events(*self.now);
+            h.render(self.tiles, self.sprites, self.fb);
+            *self.irq4 = true;
+            return;
+        }
         let scene = Scene {
             board: self.hw.board(),
             video: self.hw.video(),
@@ -105,6 +119,7 @@ fn is_opcode_access(addr: u32, fc: u8, pc: u32) -> bool {
 
 impl Bus for Host68k<'_> {
     fn read(&mut self, addr: u32, fc: u8, _uds: bool, _lds: bool) -> u16 {
+        self.before_access();
         if is_opcode_access(addr, fc, self.pc) {
             self.hw.fetch16(addr)
         } else {
@@ -113,6 +128,7 @@ impl Bus for Host68k<'_> {
     }
 
     fn write(&mut self, addr: u32, _fc: u8, uds: bool, lds: bool, data: u16) {
+        self.before_access();
         self.hw.write16(addr, uds, lds, data);
     }
 

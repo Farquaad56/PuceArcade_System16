@@ -115,6 +115,15 @@ fn sound(m: &Machine) -> Vec<(String, String)> {
                 line("uPD7759 au repos", yes(s.upd.busy_r() != 0)),
             ]
         }
+        Hw::S(h) => {
+            let s = &h.sound.io;
+            vec![
+                line("carte son", "Z80 + 2 YM3438 + RF5C68 (55 556 Hz mono)"),
+                line("latch", format!("{:02X}", s.latch)),
+                line("NMI demandée", yes(s.irq)),
+                line("banque du Z80", format!("{:02X}", s.bank)),
+            ]
+        }
     }
 }
 
