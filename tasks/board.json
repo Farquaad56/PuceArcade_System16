@@ -677,7 +677,7 @@
     ],
     "file": "tasks/T903.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T904",
@@ -688,7 +688,7 @@
     ],
     "file": "tasks/T904.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T905",
