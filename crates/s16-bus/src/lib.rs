@@ -26,6 +26,7 @@ pub mod rf5c68;
 pub mod sample_chip;
 pub mod sound16a;
 pub mod sound16b;
+pub mod sound18;
 pub mod soundboard;
 pub mod special_io;
 pub mod upd7751;
