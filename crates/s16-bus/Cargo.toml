@@ -11,5 +11,6 @@ s16-gfx = { path = "../s16-gfx" }
 s16-ym2151 = { path = "../s16-ym2151" }
 s16-mcs48 = { path = "../s16-mcs48" }
 s16-upd7759 = { path = "../s16-upd7759" }
+s16-vdp315 = { path = "../s16-vdp315" }
 puce-z80 = { workspace = true }
 serde = { version = "1", features = ["derive"] }

@@ -3294,6 +3294,7 @@ dependencies = [
  "s16-gfx",
  "s16-mcs48",
  "s16-upd7759",
+ "s16-vdp315",
  "s16-ym2151",
  "serde",
 ]
