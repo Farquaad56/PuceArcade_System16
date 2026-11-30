@@ -5,7 +5,7 @@
 mod script;
 
 use s16_core::machine::Machine;
-use s16_core::{load_game, Config, AUDIO_HZ};
+use s16_core::{load_game, Config};
 use std::io::Write;
 
 fn wav(samples: &[i16], rate: u32) -> Vec<u8> {
@@ -32,10 +32,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = args.next().unwrap_or_else(|| "target/audio.wav".into());
 
     let config = Config::load(std::path::Path::new("s16.toml"))?;
+    let set = s16_cart::romset::find_set(&game).ok_or_else(|| format!("jeu inconnu : {game}"))?;
     let mut machine = Machine::new(load_game(&config, &game)?);
     let mut samples = Vec::new();
     for frame in 0..frames {
-        machine.set_inputs(script::inputs_at(frame));
+        // S16_NO_COIN : mode d'attraction seul, pour comparer au son de MAME
+        let at = if std::env::var_os("S16_NO_COIN").is_some() {
+            0
+        } else {
+            frame
+        };
+        machine.set_inputs(script::inputs_at(at));
         machine.run_frame();
         samples.extend(
             machine
@@ -44,7 +51,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(|s| (s[0].clamp(-1.0, 1.0) * 32767.0) as i16),
         );
     }
-    std::fs::File::create(&path)?.write_all(&wav(&samples, AUDIO_HZ))?;
+    std::fs::File::create(&path)?.write_all(&wav(&samples, set.board.audio_hz()))?;
     println!("{path} : {} échantillons", samples.len());
     Ok(())
 }

@@ -9,6 +9,7 @@ pub enum CatalogSystem {
     S16A,
     S16B,
     S16C,
+    S18,
 }
 
 impl CatalogSystem {
@@ -17,6 +18,7 @@ impl CatalogSystem {
             CatalogSystem::S16A => "System 16A",
             CatalogSystem::S16B => "System 16B",
             CatalogSystem::S16C => "System 16C",
+            CatalogSystem::S18 => "System 18",
         }
     }
 }
@@ -55,10 +57,11 @@ mod tests {
     #[test]
     fn both_mame_drivers_are_listed() {
         let count = |s| catalog().iter().filter(|g| g.system == s).count();
-        assert_eq!(catalog().len(), 184);
+        assert_eq!(catalog().len(), 236);
         assert_eq!(count(CatalogSystem::S16A), 41);
         assert_eq!(count(CatalogSystem::S16B), 141);
         assert_eq!(count(CatalogSystem::S16C), 2);
+        assert_eq!(count(CatalogSystem::S18), 52);
         assert_eq!(get("bodyslam").system, CatalogSystem::S16A);
         assert_eq!(get("goldnaxe").system, CatalogSystem::S16B);
         assert_eq!(get("fantzn2x").system, CatalogSystem::S16C);
@@ -78,13 +81,19 @@ mod tests {
 
     #[test]
     fn supported_games_agree_with_their_romsets() {
+        assert_eq!(supported_games().len(), 152);
+        for name in ["shdancer", "shdancer1", "shdancerj"] {
+            assert!(supported_games().contains(&name), "{name}");
+        }
         for name in supported_games() {
             let (g, set) = (get(name), find_set(name).unwrap());
             assert_eq!(g.title, set.title);
             assert_eq!(g.parent, set.parent);
             let system = match set.board {
                 Board::System16A => CatalogSystem::S16A,
+                // T917 : System 18 est mappé sur S18 dans le catalogue.
                 Board::System16B => CatalogSystem::S16B,
+                Board::System18 => CatalogSystem::S18,
             };
             assert_eq!(g.system, system, "{name}");
         }

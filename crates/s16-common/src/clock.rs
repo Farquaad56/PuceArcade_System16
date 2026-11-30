@@ -8,6 +8,7 @@ pub type Tick = u64;
 pub enum Board {
     System16A,
     System16B,
+    System18,
 }
 
 /// Diviseurs d'une carte mère, en ticks. 0 = composant absent.
@@ -57,11 +58,30 @@ pub const CLOCK_16B: ClockSpec = ClockSpec {
     line: 320_000_000,
 };
 
+pub const CLOCK_18: ClockSpec = ClockSpec {
+    tick_hz: 29_988_520_000_000,
+    m68k: 2_998_852,
+    z80: 3_748_565,
+    ym: 3_748_565,
+    mcu_cycle: 0,
+    upd: 0,
+    line: 2_000_000_000,
+};
+
 impl Board {
     pub const fn clock(self) -> ClockSpec {
         match self {
             Board::System16A => CLOCK_16A,
             Board::System16B => CLOCK_16B,
+            Board::System18 => CLOCK_18,
+        }
+    }
+
+    /// Fréquence d'échantillonnage audio de la carte mère.
+    pub const fn audio_hz(self) -> u32 {
+        match self {
+            Board::System16A | Board::System16B => 62_500,
+            Board::System18 => 55_556,
         }
     }
 }
@@ -95,5 +115,26 @@ mod tests {
         assert_eq!(b.upd * 640_000, b.tick_hz);
         // 400 pixels à 25,1748 MHz / 4
         assert_eq!(b.line * 6_293_700, 400 * b.tick_hz);
+    }
+
+    #[test]
+    fn system18_dividers_are_exact() {
+        let s = CLOCK_18;
+        // spec: m68k=10MHz, z80=8MHz, ym=8MHz (YM3438), RF5C68=10MHz
+        assert_eq!(s.m68k * 10_000_000, s.tick_hz);
+        assert_eq!(s.z80 * 8_000_000, s.tick_hz);
+        assert_eq!(s.ym, s.z80); // YM3438 runs at same clock as Z80 (8 MHz)
+                                 // line = 2e9 ticks; frame = 524e9 ticks; refresh = 57.23 Hz
+        assert_eq!(s.line * LINES_PER_FRAME, s.frame());
+        assert_eq!(s.frame(), 524_000_000_000);
+        // tick_hz / frame() = 57.23 Hz (approx)
+        assert_eq!(s.frame() * 5723, s.tick_hz * 100);
+    }
+
+    #[test]
+    fn audio_hz_per_board() {
+        assert_eq!(Board::System16A.audio_hz(), 62_500);
+        assert_eq!(Board::System16B.audio_hz(), 62_500);
+        assert_eq!(Board::System18.audio_hz(), 55_556);
     }
 }

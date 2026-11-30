@@ -93,6 +93,7 @@ impl Hw {
                     h.apply(effect);
                 }
             }
+            Hw::S(_) => {}
         }
     }
 }

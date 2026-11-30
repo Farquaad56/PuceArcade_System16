@@ -5,6 +5,8 @@ members = [
     "crates/s16-cart",
     "crates/s16-gfx",
     "crates/s16-ym2151",
+    "crates/s16-ym3438",
+    "crates/s16-vdp315",
     "crates/s16-mcs48",
     "crates/s16-upd7759",
     "crates/s16-bus",

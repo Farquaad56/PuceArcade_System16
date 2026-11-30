@@ -44,3 +44,16 @@ Liste complète par set, avec le nom de l'entrée du zip utilisée : `python too
 | soundcpu | `epr-11267.12` | 0x8000 | dd50b745 |
 | upd7751 | `7751.bin` | 0x400 | 6a9534fc |
 | upd7751data | `epr-11268.1` | 0x8000 | 6d7966da |
+
+## Shadow Dancer (System 18) — T901
+Set parent : `shdancer`. Clones : `shdancer1` (US), `shdancerj` (Japan).
+Carte mère System 18, horloge 29.98852 MHz, audio 55556 Hz.
+
+| Région | Fichiers | Taille totale |
+|---|---|---|
+| maincpu | `epr-12984.a3`, `epr-12985.b3` | 0x80000 |
+| tiles | `epr-12976.1`, `epr-12977.2`, `epr-12978.3` | 0xC0000 |
+| sprites | `epr-12979.a4` à `epr-12986.h4` (8 ROMs) | 0x200000 |
+| soundcpu | `epr-12987.a4`, `mpr-12715.b4` | 0x200000 |
+
+La région soundcpu utilise `ROMREGION_ERASEFF` (remplissage à 0xFF hors des intervalles chargés).

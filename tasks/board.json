@@ -634,5 +634,247 @@
     "file": "tasks/T801.md",
     "assignee": "rust-dev",
     "status": "done"
+  },
+  {
+    "id": "T900",
+    "title": "T900 System 18 : Board, horloges et fréquence audio",
+    "phase": "P9 System 18",
+    "deps": [
+      "T801"
+    ],
+    "file": "tasks/T900.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T901",
+    "title": "T901 System 18 : romsets, DIP et catalogue de Shadow Dancer",
+    "phase": "P9 System 18",
+    "deps": [
+      "T900"
+    ],
+    "file": "tasks/T901.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T902",
+    "title": "T902 s16-vdp315 : registres, ports et mémoires du VDP",
+    "phase": "P9 System 18",
+    "deps": [
+      "T901"
+    ],
+    "file": "tasks/T902.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T903",
+    "title": "T903 s16-vdp315 : DMA, remplissage et copie",
+    "phase": "P9 System 18",
+    "deps": [
+      "T902"
+    ],
+    "file": "tasks/T903.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T904",
+    "title": "T904 s16-vdp315 : lignes, registre d'état et compteurs HV",
+    "phase": "P9 System 18",
+    "deps": [
+      "T903"
+    ],
+    "file": "tasks/T904.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T905",
+    "title": "T905 s16-vdp315 : rendu du plan B et banc d'images de référence",
+    "phase": "P9 System 18",
+    "deps": [
+      "T904"
+    ],
+    "file": "tasks/T905.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T906",
+    "title": "T906 s16-vdp315 : plan A et fenêtre",
+    "phase": "P9 System 18",
+    "deps": [
+      "T905"
+    ],
+    "file": "tasks/T906.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T907",
+    "title": "T907 s16-vdp315 : sprites du VDP",
+    "phase": "P9 System 18",
+    "deps": [
+      "T906"
+    ],
+    "file": "tasks/T907.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T908",
+    "title": "T908 s16-vdp315 : ombre, surbrillance et mode 32 colonnes",
+    "phase": "P9 System 18",
+    "deps": [
+      "T907"
+    ],
+    "file": "tasks/T908.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T909",
+    "title": "T909 s16-gfx : rendu System 18 (8 banques de tuiles et mélange du VDP)",
+    "phase": "P9 System 18",
+    "deps": [
+      "T908"
+    ],
+    "file": "tasks/T909.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T910",
+    "title": "T910 s16-bus : circuit d'E/S Sega 315-5296",
+    "phase": "P9 System 18",
+    "deps": [
+      "T909"
+    ],
+    "file": "tasks/T910.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T911",
+    "title": "T911 s16-bus : plan mémoire 68000 de la System 18",
+    "phase": "P9 System 18",
+    "deps": [
+      "T910"
+    ],
+    "file": "tasks/T911.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T912",
+    "title": "T912 s16-bus : PCM Ricoh RF5C68",
+    "phase": "P9 System 18",
+    "deps": [
+      "T911"
+    ],
+    "file": "tasks/T912.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T913",
+    "title": "T913 s16-ym3438 : registres OPN2",
+    "phase": "P9 System 18",
+    "deps": [
+      "T912"
+    ],
+    "file": "tasks/T913.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T914",
+    "title": "T914 s16-ym3438 : moteur FM",
+    "phase": "P9 System 18",
+    "deps": [
+      "T913"
+    ],
+    "file": "tasks/T914.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T915",
+    "title": "T915 s16-ym3438 : puce, minuteries et références MAME",
+    "phase": "P9 System 18",
+    "deps": [
+      "T914"
+    ],
+    "file": "tasks/T915.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T916",
+    "title": "T916 s16-bus : carte son System 18",
+    "phase": "P9 System 18",
+    "deps": [
+      "T915"
+    ],
+    "file": "tasks/T916.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T917",
+    "title": "T917 s16-core : carte System 18 (machine sans vidéo)",
+    "phase": "P9 System 18",
+    "deps": [
+      "T916"
+    ],
+    "file": "tasks/T917.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T918",
+    "title": "T918 s16-core : trame, VDP, DMA et rendu System 18",
+    "phase": "P9 System 18",
+    "deps": [
+      "T917"
+    ],
+    "file": "tasks/T918.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T919",
+    "title": "T919 s16-core : sauvegardes d'état System 18",
+    "phase": "P9 System 18",
+    "deps": [
+      "T918"
+    ],
+    "file": "tasks/T919.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T920",
+    "title": "T920 System 18 : jeux pris en charge, frontal et outils",
+    "phase": "P9 System 18",
+    "deps": [
+      "T919"
+    ],
+    "file": "tasks/T920.md",
+    "assignee": "rust-dev",
+    "status": "done"
+  },
+  {
+    "id": "T921",
+    "title": "T921 Validation de Shadow Dancer face à MAME",
+    "phase": "P9 System 18",
+    "deps": [
+      "T920"
+    ],
+    "file": "tasks/T921.md",
+    "assignee": "rust-dev",
+    "status": "done"
   }
 ]

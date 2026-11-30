@@ -5,6 +5,7 @@ pub mod layer;
 pub mod mem;
 pub mod palette;
 pub mod render;
+pub mod render18;
 pub mod sprites16a;
 pub mod sprites16b;
 pub mod text;

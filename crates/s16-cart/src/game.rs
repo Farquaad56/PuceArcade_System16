@@ -4,10 +4,10 @@
 use crate::config::Config;
 use crate::dips::game_dips;
 use crate::error::CartError;
-use crate::regions::build_region;
+use crate::regions::{build_region, build_region_with_erase};
 use crate::romset::{find_set, Protection, RomSet};
 use crate::source::sources_for;
-use s16_common::Dips;
+use s16_common::{Board, Dips};
 
 /// Jeu chargé en mémoire avec toutes ses régions.
 pub struct Game {
@@ -24,7 +24,7 @@ pub struct Game {
     pub upd7751: Vec<u8>,
     /// Données uPD7751.
     pub upd7751data: Vec<u8>,
-    /// Clé du 68000 chiffré (vide si le jeu n'en a pas).
+    /// Clé du processeur chiffré, 68000 ou Z80 son (vide si le jeu n'en a pas).
     pub key: Vec<u8>,
     /// Programme du microcontrôleur i8751 (vide si la carte n'en a pas).
     pub mcu: Vec<u8>,
@@ -179,6 +179,16 @@ pub fn supported_games() -> &'static [&'static str] {
         "quartet",
         "quarteta",
         "quartet2",
+        "shinobi3",
+        "shinobi4",
+        "altbeast2",
+        "altbeast4",
+        "aliensyn7",
+        "cencourt",
+        // System 18
+        "shdancer",
+        "shdancer1",
+        "shdancerj",
     ]
 }
 
@@ -215,7 +225,12 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
     let soundcpu_region = set
         .region("soundcpu")
         .ok_or_else(|| CartError::Config(format!("{}: région soundcpu manquante", name)))?;
-    let soundcpu = build_region(name, soundcpu_region, &src, cfg.allow_bad_crc)?;
+    // T901 : System 18 utilise ROMREGION_ERASEFF (remplissage à 0xFF).
+    let soundcpu = if set.board == Board::System18 {
+        build_region_with_erase(name, soundcpu_region, &src, cfg.allow_bad_crc, 0xFF)?
+    } else {
+        build_region(name, soundcpu_region, &src, cfg.allow_bad_crc)?
+    };
 
     // uPD7751 : optionnel (présent sur 16A).
     let upd7751 = if set.has_upd7751 {
@@ -238,7 +253,7 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
 
     let key = match set.protection {
         Protection::None | Protection::I8751 | Protection::I8751Sim(_) => Vec::new(),
-        Protection::Fd1089(_) | Protection::Fd1094 => {
+        Protection::Fd1089(_) | Protection::Fd1094 | Protection::Mc8123 => {
             let region = set
                 .region("key")
                 .ok_or_else(|| CartError::Config(format!("{name}: région key manquante")))?;

@@ -79,6 +79,25 @@ pub fn text16b_alt(d: u16, bank: [u8; 2]) -> TileInfo {
     }
 }
 
+/// Mot de tuile de plan System 18 : 8 banques de 0x400 tuiles.
+pub fn bg18(d: u16, banks: &[u8; 8]) -> TileInfo {
+    let c = usize::from(d & 0x1FFF);
+    TileInfo {
+        code: u32::from(banks[c >> 10]) * 0x400 + u32::from(d & 0x3FF),
+        color: (d >> 6) & 0x7F,
+        cat: ((d >> 15) & 1) as u8,
+    }
+}
+
+/// Mot de tuile de texte System 18.
+pub fn text18(d: u16, banks: &[u8; 8]) -> TileInfo {
+    TileInfo {
+        code: u32::from(banks[0]) * 0x400 + u32::from(d & 0x1FF),
+        color: (d >> 9) & 7,
+        cat: ((d >> 15) & 1) as u8,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

@@ -45,7 +45,7 @@ fn planes(m: &Machine) -> Vec<(String, String)> {
     let text = &m.hw.video().textram;
     let names = ["premier plan", "fond", "premier plan alt.", "fond alt."];
     let values = |pages: u16, x: u16, y: u16| format!("pages {pages:04X}  x {x:03X}  y {y:03X}");
-    if m.board() == Board::System16B {
+    if m.board() == Board::System16B || m.board() == Board::System18 {
         let l = m.hw.latch();
         return (0..4)
             .map(|i| line(names[i], values(l.page[i], l.xscroll[i], l.yscroll[i])))
@@ -66,7 +66,7 @@ fn planes(m: &Machine) -> Vec<(String, String)> {
 /// Sprites jusqu'au marqueur de fin : lignes, x, mots 2 à 4 (pas, adresse, attributs).
 /// Fin de liste : bas > 0xF0 en 16A, bit 15 du mot 2 en 16B.
 fn sprites(m: &Machine) -> Vec<(String, String)> {
-    let b = m.board() == Board::System16B;
+    let b = m.board() == Board::System16B || m.board() == Board::System18;
     m.hw.video()
         .spriteram
         .as_chunks::<8>()
@@ -113,6 +113,15 @@ fn sound(m: &Machine) -> Vec<(String, String)> {
                 line("INT demandée", yes(s.irq)),
                 line("banque du Z80", format!("{:05X}", s.bank)),
                 line("uPD7759 au repos", yes(s.upd.busy_r() != 0)),
+            ]
+        }
+        Hw::S(h) => {
+            let s = &h.sound.io;
+            vec![
+                line("carte son", "Z80 + 2 YM3438 + RF5C68 (55 556 Hz mono)"),
+                line("latch", format!("{:02X}", s.latch)),
+                line("NMI demandée", yes(s.irq)),
+                line("banque du Z80", format!("{:02X}", s.bank)),
             ]
         }
     }

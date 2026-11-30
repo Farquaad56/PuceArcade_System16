@@ -19,3 +19,7 @@ Source ajoutée : ref/mame-sega/segaic16_m.cpp et .h. Comparateur porté dans co
 - NON TRANCHÉ : faut-il déchiffrer les lectures relatives au PC comme des données (choix actuel) ou comme des
   instructions (code fonction « programme ») ? Les deux donnent les mêmes captures sur aurail1, aurailj et wb35.
   Si un jeu FD1089 affiche des données fausses, essayer l'autre règle en premier.
+
+## Q-18SHADOW - sprite d'ombre au-dessus d'un pixel du VDP (System 18)
+`segas18_v.cpp` ajoute 2048 à un index de palette qui peut déjà désigner un pixel du VDP (>= 0x1000), hors de sa palette.
+Choix provisoire (spec 06) : le pixel reste inchangé. À comparer à la carte réelle ou à une capture MAME (T921).

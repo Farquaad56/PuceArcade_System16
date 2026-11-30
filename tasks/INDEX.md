@@ -62,6 +62,28 @@ Jalons : **T404** Shinobi 16A à l'image · **T507** avec les voix · **T603** j
 | 56 | T714 | P7 System 16B | Savestates 16B et catalogue frontal | 20k |
 | 57 | T800 | P8 Finition | Écran retourné (meuble cocktail) | 16k |
 | 58 | T801 | P8 Finition | Mesure de performances | 14k |
+| 59 | T900 | P9 System 18 | System 18 : Board, horloges et fréquence audio | 35k |
+| 60 | T901 | P9 System 18 | System 18 : romsets, DIP et catalogue de Shadow Dancer | 40k |
+| 61 | T902 | P9 System 18 | s16-vdp315 : registres, ports et mémoires du VDP | 45k |
+| 62 | T903 | P9 System 18 | s16-vdp315 : DMA, remplissage et copie | 42k |
+| 63 | T904 | P9 System 18 | s16-vdp315 : lignes, registre d'état et compteurs HV | 30k |
+| 64 | T905 | P9 System 18 | s16-vdp315 : rendu du plan B et banc d'images de référence | 50k |
+| 65 | T906 | P9 System 18 | s16-vdp315 : plan A et fenêtre | 45k |
+| 66 | T907 | P9 System 18 | s16-vdp315 : sprites du VDP | 38k |
+| 67 | T908 | P9 System 18 | s16-vdp315 : ombre, surbrillance et mode 32 colonnes | 32k |
+| 68 | T909 | P9 System 18 | s16-gfx : rendu System 18 (8 banques de tuiles et mélange du VDP) | 48k |
+| 69 | T910 | P9 System 18 | s16-bus : circuit d'E/S Sega 315-5296 | 25k |
+| 70 | T911 | P9 System 18 | s16-bus : plan mémoire 68000 de la System 18 | 55k |
+| 71 | T912 | P9 System 18 | s16-bus : PCM Ricoh RF5C68 | 30k |
+| 72 | T913 | P9 System 18 | s16-ym3438 : registres OPN2 | 55k |
+| 73 | T914 | P9 System 18 | s16-ym3438 : moteur FM | 55k |
+| 74 | T915 | P9 System 18 | s16-ym3438 : puce, minuteries et références MAME | 55k |
+| 75 | T916 | P9 System 18 | s16-bus : carte son System 18 | 50k |
+| 76 | T917 | P9 System 18 | s16-core : carte System 18 (machine sans vidéo) | 55k |
+| 77 | T918 | P9 System 18 | s16-core : trame, VDP, DMA et rendu System 18 | 52k |
+| 78 | T919 | P9 System 18 | s16-core : sauvegardes d'état System 18 | 32k |
+| 79 | T920 | P9 System 18 | System 18 : jeux pris en charge, frontal et outils | 36k |
+| 80 | T921 | P9 System 18 | Validation de Shadow Dancer face à MAME | 45k |
 
 ## Hors périmètre (cartes à rédiger plus tard par Claude)
 Autres jeux non protégés (16A puis 16B) ; cartes ROM 171-5704 / 5797, multiplieur 315-5248 et compare/timer 315-5250 ;

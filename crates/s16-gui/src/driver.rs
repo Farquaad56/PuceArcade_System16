@@ -121,9 +121,11 @@ mod tests {
         let g = d.games();
         let head: Vec<&str> = g.iter().take(5).map(|e| e.name.as_str()).collect();
         assert_eq!(head, supported_games()[..5]);
-        assert_eq!(g.len(), 184);
+        // T901 : 41 S16A + 141 S16B + 2 S16C + 52 S18 = 236 jeux au catalogue.
+        assert_eq!(g.len(), 236);
         assert!(g.iter().all(|e| !e.available));
-        assert_eq!(g.iter().filter(|e| e.supported).count(), 143);
+        // T920 : les trois sets de Shadow Dancer (System 18) s'ajoutent.
+        assert_eq!(g.iter().filter(|e| e.supported).count(), 152);
         assert_eq!(g[0].kind, GameKind::Original);
         assert_eq!(d.default_game().as_deref(), Some("shinobi"));
         assert_eq!(d.saves_dir(), dir.join("saves"));
@@ -135,8 +137,14 @@ mod tests {
         let (d, dir) = driver("sys");
         let g = d.games();
         let count = |s: &str| g.iter().filter(|e| e.system == s).count();
-        let counts = ["System 16A", "System 16B", "System 16C"].map(count);
-        assert_eq!(counts, [41, 141, 2]);
+        // T901 : System 18 ajouté au catalogue.
+        let counts = [
+            count("System 16A"),
+            count("System 16B"),
+            count("System 16C"),
+            count("System 18"),
+        ];
+        assert_eq!(counts, [41, 141, 2, 52]);
         let at = |n: &str| g.iter().position(|e| e.name == n).unwrap();
         assert_eq!(at("quarteta"), at("quartet") + 1);
         assert_eq!(g[at("quarteta")].parent, "quartet");

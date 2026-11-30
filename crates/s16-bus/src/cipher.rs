@@ -15,11 +15,13 @@ pub enum Cipher {
 impl Cipher {
     /// La puce du jeu, s'il en a une ; la clé est retirée de `game`.
     pub fn for_game(game: &mut Game) -> Option<Self> {
-        let key = std::mem::take(&mut game.key);
+        let mut key = || std::mem::take(&mut game.key);
         match game.set.protection {
-            Protection::None | Protection::I8751 | Protection::I8751Sim(_) => None,
-            Protection::Fd1089(kind) => Fd1089::new(kind, key).map(Self::Fd1089),
-            Protection::Fd1094 => Fd1094::new(key).map(|c| Self::Fd1094(Box::new(c))),
+            // la clé du MC-8123 est celle du Z80 son : elle reste dans `game`
+            Protection::None | Protection::Mc8123 => None,
+            Protection::I8751 | Protection::I8751Sim(_) => None,
+            Protection::Fd1089(kind) => Fd1089::new(kind, key()).map(Self::Fd1089),
+            Protection::Fd1094 => Fd1094::new(key()).map(|c| Self::Fd1094(Box::new(c))),
         }
     }
 

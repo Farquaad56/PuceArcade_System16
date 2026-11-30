@@ -18,6 +18,20 @@ pub fn synthetic_game_16b(program: &[u8]) -> s16_cart::game::Game {
     game
 }
 
+/// Jeu synthétique System 18 : ROM de 512 Ko, programme en 0x400, pile en RAM de travail
+/// placée en 0xFF0000 par le programme, ROM son qui s'arrête sur HALT.
+pub fn synthetic_game_18(program: &[u8]) -> s16_cart::game::Game {
+    let mut game = synthetic_game(program);
+    game.set = find_set("shdancer").expect("shdancer romset definition");
+    game.maincpu.resize(0x8_0000, 0xFF);
+    game.maincpu[..4].copy_from_slice(&[0x00, 0xFF, 0x3F, 0x00]);
+    game.tiles = vec![0u8; 0x3_0000];
+    game.sprites = vec![0xFFFF; 0x1_0000];
+    game.soundcpu = vec![0xFFu8; 0x20_0000];
+    game.soundcpu[0] = 0x76;
+    game
+}
+
 /// Build a synthetic System 16A game with the given program bytes at address 0x400.
 /// The maincpu ROM is 256 KiB (Shinobi size) with reset vectors set up:
 /// - SSP = 0x00C73F00 written at offset 0

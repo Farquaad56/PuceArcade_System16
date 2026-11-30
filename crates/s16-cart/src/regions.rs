@@ -12,7 +12,18 @@ pub fn build_region(
     src: &dyn FileSource,
     allow_bad_crc: bool,
 ) -> Result<Vec<u8>, CartError> {
-    let mut buf = vec![0u8; region.size as usize];
+    build_region_with_erase(_set, region, src, allow_bad_crc, 0)
+}
+
+/// Variante de build_region avec valeur d'effacement personnalisée (MAME ROMREGION_ERASE*).
+pub fn build_region_with_erase(
+    _set: &str,
+    region: &Region,
+    src: &dyn FileSource,
+    allow_bad_crc: bool,
+    erase: u8,
+) -> Result<Vec<u8>, CartError> {
+    let mut buf = vec![erase; region.size as usize];
 
     // Instructions sont traitées séquentiellement ; Continue reprend le fichier précédent.
     let mut current_file: Option<&'static str> = None;

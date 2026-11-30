@@ -3294,7 +3294,9 @@ dependencies = [
  "s16-gfx",
  "s16-mcs48",
  "s16-upd7759",
+ "s16-vdp315",
  "s16-ym2151",
+ "s16-ym3438",
  "serde",
 ]
 
@@ -3327,6 +3329,7 @@ dependencies = [
  "s16-mcs48",
  "s16-testkit",
  "s16-upd7759",
+ "s16-vdp315",
  "s16-ym2151",
  "serde",
 ]
@@ -3378,10 +3381,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "s16-vdp315"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "s16-ym2151"
 version = "0.1.0"
 dependencies = [
  "s16-common",
+ "serde",
+]
+
+[[package]]
+name = "s16-ym3438"
+version = "0.1.0"
+dependencies = [
+ "s16-common",
+ "s16-ym2151",
  "serde",
 ]
 

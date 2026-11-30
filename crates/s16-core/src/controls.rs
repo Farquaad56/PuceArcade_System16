@@ -87,7 +87,8 @@ impl ControlMapper {
         const T: bool = true;
         match (self.controls, self.board) {
             (Controls::Sdi, Board::System16A) => [F, T, F, T, F, F, F, F],
-            (Controls::Sdi, Board::System16B) => [T, F, F, F, F, F, F, F],
+            // T917 : System 18 utilise le comportement 16B pour les commandes.
+            (Controls::Sdi, Board::System16B | Board::System18) => [T, F, F, F, F, F, F, F],
             (Controls::DunkShot, _) => [T, F, F, T, T, F, F, T],
             _ => [F; 8],
         }

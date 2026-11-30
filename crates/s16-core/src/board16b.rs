@@ -10,6 +10,7 @@ use s16_bus::soundboard::SoundBoard;
 use s16_bus::special_io::SpecialIo;
 use s16_cart::game::Game;
 use s16_cart::romset::McuSim;
+use s16_cart::romset::Protection;
 use s16_cart::romset::RomBoard;
 use s16_common::clock::{CLOCK_16B, LATCH_LINE_16B};
 use s16_common::Tick;
@@ -51,13 +52,17 @@ impl Hw16B {
             RomBoard::B5521 | RomBoard::B5704 => RomBoard16B::B5521,
             RomBoard::B5358Small => RomBoard16B::B5358Small,
             RomBoard::B5797 => RomBoard16B::B5797,
-            RomBoard::B5358 | RomBoard::None => RomBoard16B::B5358,
+            // T901 : Shadow Dancer (System 18) utilise le même câblage que la B5358.
+            RomBoard::B5358 | RomBoard::None | RomBoard::S18Shadow => RomBoard16B::B5358,
         };
         let mut bus = Bus16B::new(std::mem::take(&mut game.maincpu), rom_board);
         bus.dips = game.dips;
         bus.cipher = Cipher::for_game(game);
         bus.special = SpecialIo::new(game.set.controls);
-        let sound = Sound16B::new(std::mem::take(&mut game.soundcpu), rom_board);
+        let mut sound = Sound16B::new(std::mem::take(&mut game.soundcpu), rom_board);
+        if game.set.protection == Protection::Mc8123 {
+            sound.use_mc8123(&std::mem::take(&mut game.key));
+        }
         Self {
             sim: mcu_sim_of(game),
             bus,
