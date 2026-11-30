@@ -787,7 +787,7 @@
     ],
     "file": "tasks/T913.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T914",
@@ -798,7 +798,7 @@
     ],
     "file": "tasks/T914.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T915",
@@ -809,7 +809,7 @@
     ],
     "file": "tasks/T915.md",
     "assignee": "rust-dev",
-    "status": "todo"
+    "status": "done"
   },
   {
     "id": "T916",

@@ -1,0 +1,10 @@
+[package]
+name = "s16-ym3438"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+
+[dependencies]
+s16-common = { path = "../s16-common" }
+s16-ym2151 = { path = "../s16-ym2151" }
+serde = { version = "1", features = ["derive"] }
