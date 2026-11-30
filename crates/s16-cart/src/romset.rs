@@ -197,7 +197,7 @@ mod tests {
     fn shdancer_soundcpu_eraseff_with_roms() {
         // With ROMs present, verify that unloaded areas are filled with 0xFF.
         let cfg = crate::config::Config {
-            roms_dir: std::path::PathBuf::from("roms"),
+            roms_dir: std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../roms"),
             saves_dir: std::path::PathBuf::from("saves"),
             mame: None,
             game: "shdancer".to_string(),

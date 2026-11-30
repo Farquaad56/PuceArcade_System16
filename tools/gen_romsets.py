@@ -179,7 +179,7 @@ def generate():
             protection = next((rust for mame, rust in PROTECTIONS if mame in game["machine"]), "None")
             if sim:
                 protection = f"I8751Sim(McuSim::{sim})"
-            par = f'Some("{game["parent"]}"){"" if game["parent"] else ""}' if game["parent"] else "None"
+            par = f'Some("{game["parent"]}")' if game["parent"] else "None"
             vertical = game["rot"] == "ROT270"
             out += ["    RomSet {", f'        name: "{name}",', f"        parent: {par},", f'        title: "{game["title"]}",',
                     f"        board: Board::{board},", f"        rom_board: RomBoard::{rom_board},",
