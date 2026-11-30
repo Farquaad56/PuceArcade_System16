@@ -3,10 +3,18 @@
 use serde::{Deserialize, Serialize};
 
 pub mod color;
+pub mod dma;
 pub mod ports;
+pub mod status;
 
 #[cfg(test)]
 mod tests_ports;
+
+#[cfg(test)]
+mod tests_dma;
+
+#[cfg(test)]
+mod tests_status;
 
 /// Sega 315-5313 VDP (System 18 variant)
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -76,24 +84,9 @@ impl Vdp {
         ports::data_port_r(self)
     }
 
-    /// Apply DMA transfer (T903 - stub for now)
-    pub fn dma_apply(&mut self, _dma: &ports::Dma68k, _words: &[u16]) {
-        // T903 will implement this
-    }
-
-    /// Start a new scanline
-    pub fn start_line(&mut self, line: u16) {
-        self.line = line;
-    }
-
-    /// Read status register (T904 - stub)
-    pub fn read_status(&self, _hpos: u16) -> u16 {
-        0xFFFF
-    }
-
-    /// Read H/V counters (T904 - stub)
-    pub fn read_hv(&self, _hpos: u16) -> u16 {
-        0xFFFF
+    /// Apply DMA transfer
+    pub fn dma_apply(&mut self, dma: &ports::Dma68k, words: &[u16]) {
+        dma::dma_apply(self, dma, words);
     }
 
     /// Render a scanline (T905 - stub)
