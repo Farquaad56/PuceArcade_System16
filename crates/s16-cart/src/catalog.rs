@@ -57,10 +57,11 @@ mod tests {
     #[test]
     fn both_mame_drivers_are_listed() {
         let count = |s| catalog().iter().filter(|g| g.system == s).count();
-        assert_eq!(catalog().len(), 184);
+        assert_eq!(catalog().len(), 236);
         assert_eq!(count(CatalogSystem::S16A), 41);
         assert_eq!(count(CatalogSystem::S16B), 141);
         assert_eq!(count(CatalogSystem::S16C), 2);
+        assert_eq!(count(CatalogSystem::S18), 52);
         assert_eq!(get("bodyslam").system, CatalogSystem::S16A);
         assert_eq!(get("goldnaxe").system, CatalogSystem::S16B);
         assert_eq!(get("fantzn2x").system, CatalogSystem::S16C);
