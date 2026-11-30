@@ -22,6 +22,7 @@ pub mod mapper5195;
 pub mod math5797;
 pub mod mc8123;
 pub mod mcs51;
+pub mod rf5c68;
 pub mod sample_chip;
 pub mod sound16a;
 pub mod sound16b;
