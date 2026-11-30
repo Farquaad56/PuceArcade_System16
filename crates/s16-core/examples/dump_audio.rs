@@ -36,7 +36,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut machine = Machine::new(load_game(&config, &game)?);
     let mut samples = Vec::new();
     for frame in 0..frames {
-        machine.set_inputs(script::inputs_at(frame));
+        // S16_NO_COIN : mode d'attraction seul, pour comparer au son de MAME
+        let at = if std::env::var_os("S16_NO_COIN").is_some() {
+            0
+        } else {
+            frame
+        };
+        machine.set_inputs(script::inputs_at(at));
         machine.run_frame();
         samples.extend(
             machine

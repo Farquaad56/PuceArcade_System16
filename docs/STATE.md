@@ -134,3 +134,18 @@ Projet terminé : les 58 cartes sont faites. Restent les vérifications listées
 - (T916, Claude, 2026-11-30) carte son System 18 (sound18.rs) : deux YM3438, RF5C68, banque Z80, mixage mono. PIÈGE : INT = YM3438 n° 1 seulement ; NMI = niveau de la demande du mapper (retombe à la lecture du port 0xC0) ; `reply` (pwrite) doit être recopié dans le mapper par la carte mère. Suite : T917.
 - (T917-T919, Claude, 2026-11-30) machine System 18 : board18.rs, video18.rs, Hw::S, savestate (variante S18 en fin, VERSION inchangée). Dépendance s16-vdp315 ajoutée à s16-core. PIÈGE : les lignes du VDP sont numérotées en absolu (now / line) ; l'arrêt DMA ne se décompte que pendant que le 68000 attend à une frontière d'instruction ; le rendu 18 passe par Host68k::render (Scene 16A/16B inchangée). Suite : T920.
 - (T920, Claude, 2026-11-30) Shadow Dancer (3 sets) ajouté aux jeux jouables (152), frontal « Sega System 18 », README. smoke 3600 trames : les trois sets démarrent, intro, mission 1 et jeu affichés, son non nul, commandes prises en compte. Vitesse mesurée sans affichage : environ 2 fois le temps réel. Suite : T921.
+- (T921, Claude, 2026-11-30) Shadow Dancer validé face à MAME 0.287. Écart de pixels, même numéro de trame (démo sans pièce) :
+
+| jeu | trames comparées | écart |
+|---|---|---|
+| shdancer | 120, 300, 600, 890, 1500, 2100, 2400, 3000, 4200, 5400, 6600, 7800 | 0,00 % |
+| shdancer1 | 120, 890, 2100, 2700, 3000 | 0,00 % |
+| shdancerj | 120, 890, 2100, 2700, 3000 | 0,00 % |
+
+  Aucune correction du code d'émulation n'a été nécessaire. Reproduire : `powershell -NoProfile -Command "& tools\mame_golden.ps1 -Game shdancer -Frames 120,600,1500,3000 -Out tests-data/golden/shdancer"` (avec `-File`, la liste de trames est refusée), puis `$env:S16_NO_COIN="1"; cargo run --release -p s16-core --example dump_frames 3006 shdancer 1`, puis `python tools/compare_frames.py tests-data/golden/shdancer target/frames/shdancer` (il lit aussi le dossier `shdancer_dump`).
+  Son (démo, 100 s, contre `mame -wavwrite`) : corrélation des niveaux RMS par demi-seconde 0,9996, niveau émulateur/MAME 1,01, crête 0,595 (MAME 0,640), aucun échantillon saturé ; répartition par bandes de fréquences proche (8-16 kHz : 2,3 % contre 1,2 %). Partie avec pièce, 60 s : crête 0,552, non nul, non saturé.
+  Non-régression System 16 : les 143 jeux de l'étiquette `system16-stable` donnent la même image (une trame sur 30) et le même son (tous les échantillons) sur 3 600 trames avec pièce, START et commandes ; les 6 jeux ajoutés sur la branche tournent sans arrêt du CPU. Les tests golden de shinobi, shinobi5 et shinobi6 passent à 0 % (captures MAME recréées, non versionnées).
+  Relecture T900-T901 (Hermes) : horloges `CLOCK_18` exactes, régénération des fichiers générés identique. Corrigés : le test ignoré `shdancer_soundcpu_eraseff_with_roms` cherchait les ROM dans un dossier relatif faux ; une ligne sans effet dans `tools/gen_romsets.py`.
+  PIÈGE : les écrans de l'intro qui ressemblent à des défauts (grille blanche, coulures dans les flammes) existent à l'identique dans MAME.
+  À FAIRE PAR L'UTILISATEUR : jouer à Shadow Dancer manette en main et écouter le son (musique, voix, effets) ; les tests automatiques ne remplacent pas l'oreille. La démo ne couvre pas les niveaux suivants, les boss ni les stages bonus. Vitesse mesurée sans affichage : environ 2 fois le temps réel.
+  Suite : essai par l'utilisateur ; fusion vers main et envoi sur GitHub seulement à sa demande.
