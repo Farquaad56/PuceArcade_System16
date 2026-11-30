@@ -1,68 +1,50 @@
+//! Valeurs des cartes T904 et T907.
 use crate::Vdp;
 
 #[test]
-fn status_reset_value() {
-    let v = Vdp::new();
-    // At reset: display disabled (reg[1]=0) → vblank forced to 1
+fn status_bits() {
+    let mut v = Vdp::new();
     assert_eq!(v.read_status(0), 0x3608);
-}
-
-#[test]
-fn status_display_enabled() {
-    let mut v = Vdp::new();
-    // Enable display: reg[1] bit 7 (MEGADRIVE_REG01_DISP_ENABLE)
     v.write_ctrl(0x8144);
-    assert_eq!(v.read_status(0), 0x3600);
-}
-
-#[test]
-fn status_hblank_timing() {
-    let mut v = Vdp::new();
-    v.write_ctrl(0x8144); // enable display
-                          // hpos <= 400: no hblank flag
-    assert_eq!(v.read_status(400), 0x3600);
-    // 400 < hpos <= 460: hblank flag set (bit 2)
-    assert_eq!(v.read_status(401), 0x3604);
-    // hpos > 460: hblank cleared again
-    assert_eq!(v.read_status(461), 0x3600);
-}
-
-#[test]
-fn start_line_vblank_and_irq() {
-    let mut v = Vdp::new();
-    v.write_ctrl(0x8144); // enable display
-
-    // Line 224: enter vblank, set irq6 pending
+    let at = |v: &Vdp, h| v.read_status(h);
+    assert_eq!(
+        [at(&v, 0), at(&v, 400), at(&v, 401), at(&v, 461)],
+        [0x3600, 0x3600, 0x3604, 0x3600]
+    );
     v.start_line(224);
-    assert_eq!(v.read_status(0), 0x3688); // bit 7 (irq6) + bit 3 (vblank)
-
-    // Line 0: exit vblank, toggle odd_frame
+    assert_eq!(v.read_status(0), 0x3688);
     v.start_line(0);
-    assert_eq!(v.read_status(0), 0x3680); // bit 7 still set (never cleared on S18)
+    assert_eq!(v.read_status(0), 0x3680);
 }
 
 #[test]
-fn hv_counters_normal() {
+fn hv_counters() {
     let mut v = Vdp::new();
-    v.write_ctrl(0x8144);
-
-    // Line 10, various hpos values
     v.start_line(10);
-    assert_eq!(v.read_hv(100), 0x0A64); // v=10, h=100
-    assert_eq!(v.read_hv(248), 0x0AAF); // v=10, h=248-73=175 (hpos > 0xF7)
-    assert_eq!(v.read_hv(461), 0x0B84); // v=11 (hpos>460 increments), h=461-73=388&FF=132
+    assert_eq!(
+        [v.read_hv(100), v.read_hv(248), v.read_hv(461)],
+        [0x0A64, 0x0AAF, 0x0B84]
+    );
+    v.start_line(234);
+    assert_eq!(v.read_hv(0) >> 8, 0xEA);
+    v.start_line(235);
+    assert_eq!(v.read_hv(0) >> 8, 0xE5);
 }
 
 #[test]
-fn hv_counters_vblank_wrap() {
+fn one_sprite_and_display_off() {
     let mut v = Vdp::new();
-    v.write_ctrl(0x8144);
-
-    // Line 234: last normal line, vc table gives 0xEA
-    v.start_line(234);
-    assert_eq!(v.read_hv(100) >> 8, 0xEA);
-
-    // Line 235: wraps to 0xE5 in the NTSC 224-line table
-    v.start_line(235);
-    assert_eq!(v.read_hv(100) >> 8, 0xE5);
+    for word in [0x8104, 0x8144, 0x8578, 0x8C81] {
+        v.write_ctrl(word);
+    }
+    // sprite 1x1, tuile 1 unie de couleur 5, palette 1, à (0, 0)
+    v.vram[16..32].fill(0x5555);
+    v.sat[..4].copy_from_slice(&[128, 0, 0, 0]);
+    v.vram[0x7800..0x7804].copy_from_slice(&[128, 0, 0x2001, 128]);
+    let mut out = [0u8; 320];
+    v.render_line(0, &mut out);
+    assert_eq!(out[..9], [21, 21, 21, 21, 21, 21, 21, 21, 0]);
+    v.write_ctrl(0x8104);
+    v.render_line(0, &mut out);
+    assert_eq!(out, [0u8; 320]);
 }

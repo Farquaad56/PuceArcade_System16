@@ -1,103 +1,119 @@
+// license:BSD-3-Clause
+// copyright-holders:David Haywood
+//! VDP Sega 315-5313 (mode 5) de la System 18 - port de ref/mame-video/315_5313.cpp.
+//! spec: docs/spec/06-system18.md §VDP
+//!
+//! PORT-NOTE : ni mode 4 (SMS), ni entrelacement, ni mode 240 lignes ; DMA instantané ;
+//! les lectures que MAME remplit avec `machine().rand()` rendent 0xFFFF ; le VDP n'interrompt pas
+//! le 68000 (callbacks vides dans segas18.cpp). Le PSG n'est pas émulé (muet sur la carte).
+
 #![forbid(unsafe_code)]
 
-use serde::{Deserialize, Serialize};
-
-pub mod color;
-pub mod dma;
-pub mod ports;
-pub mod status;
-
-#[cfg(test)]
-mod tests_ports;
+mod color;
+mod compose;
+mod dma;
+mod planes;
+mod ports;
+mod render;
+mod sprites;
+mod status;
+mod window;
 
 #[cfg(test)]
 mod tests_dma;
-
+#[cfg(test)]
+mod tests_ports;
 #[cfg(test)]
 mod tests_status;
 
-/// Sega 315-5313 VDP (System 18 variant)
-#[derive(Serialize, Deserialize, Clone, Debug, Default)]
-pub struct Vdp {
-    // Public fields per spec
-    pub regs: Vec<u8>,   // 32 registers
-    pub vram: Vec<u16>,  // 0x8000 words (32KB)
-    pub cram: Vec<u16>,  // 64 color RAM entries
-    pub vsram: Vec<u16>, // 64 VSRAM entries
-    pub sat: Vec<u16>,   // 0x200 sprite attribute table copy
+pub use dma::{Dma68k, DmaTarget};
 
-    // Internal state
-    command_pending: bool,
-    command: [u16; 2],
-    code: u8,
-    address: u16,
-    fill_pending: bool,
-    fill_length: u16,
-    vblank: bool,
-    irq6_pending: bool,
-    odd_frame: bool,
-    sprite_collision: bool,
-    pub line: u16,
+use serde::{Deserialize, Serialize};
+
+/// État complet du VDP.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct Vdp {
+    /// 32 registres.
+    pub regs: Vec<u8>,
+    /// VRAM : 0x8000 mots.
+    pub vram: Vec<u16>,
+    /// CRAM : 64 mots, tels qu'écrits.
+    pub cram: Vec<u16>,
+    /// VSRAM : 64 mots.
+    pub vsram: Vec<u16>,
+    /// Copie interne de la table des sprites (0x200 mots).
+    pub sat: Vec<u16>,
+    pub(crate) command_pending: bool,
+    pub(crate) command: [u16; 2],
+    pub(crate) code: u8,
+    pub(crate) address: u16,
+    pub(crate) fill_pending: bool,
+    pub(crate) fill_length: u16,
+    pub(crate) vblank: bool,
+    pub(crate) irq6_pending: bool,
+    pub(crate) sprite_collision: bool,
+    pub(crate) line: u16,
+}
+
+impl Default for Vdp {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Vdp {
-    /// Create a new VDP instance
     pub fn new() -> Self {
-        let mut v = Self::default();
-        v.reset();
-        v
-    }
-
-    /// Reset the VDP to power-on state
-    pub fn reset(&mut self) {
-        self.regs = vec![0; 32];
-        self.vram = vec![0; 0x8000];
-        self.cram = vec![0; 64];
-        self.vsram = vec![0; 64];
-        self.sat = vec![0; 0x200];
-
-        self.command_pending = false;
-        self.command = [0; 2];
-        self.code = 0;
-        self.address = 0;
-        self.fill_pending = false;
-        self.fill_length = 0;
-        self.vblank = false;
-        self.irq6_pending = false;
-        self.odd_frame = false;
-        self.sprite_collision = false;
-        self.line = 0;
-    }
-
-    /// Write to control port (returns None in this card - DMA is T903)
-    pub fn write_ctrl(&mut self, data: u16) -> Option<ports::Dma68k> {
-        ports::ctrl_port_w(self, data)
-    }
-
-    /// Write to data port
-    pub fn write_data(&mut self, data: u16) {
-        ports::data_port_w(self, data);
-    }
-
-    /// Read from data port
-    pub fn read_data(&mut self) -> u16 {
-        ports::data_port_r(self)
-    }
-
-    /// Apply DMA transfer
-    pub fn dma_apply(&mut self, dma: &ports::Dma68k, words: &[u16]) {
-        dma::dma_apply(self, dma, words);
-    }
-
-    /// Render a scanline (T905 - stub)
-    pub fn render_line(&mut self, _line: u16, out: &mut [u8; 320]) {
-        for i in out.iter_mut() {
-            *i = 0;
+        Self {
+            regs: vec![0; 32],
+            vram: vec![0; 0x8000],
+            cram: vec![0; 64],
+            vsram: vec![0; 64],
+            sat: vec![0; 0x200],
+            command_pending: false,
+            command: [0; 2],
+            code: 0,
+            address: 0,
+            fill_pending: false,
+            fill_length: 0,
+            vblank: false,
+            irq6_pending: false,
+            sprite_collision: false,
+            line: 0,
         }
     }
 
-    /// Get the 64-color palette as RGB values
+    /// Reset à la mise sous tension.
+    pub fn reset(&mut self) {
+        *self = Self::new();
+    }
+
+    /// Les longueurs des mémoires sont-elles correctes ? (savestates)
+    pub fn is_valid(&self) -> bool {
+        self.regs.len() == 32
+            && self.vram.len() == 0x8000
+            && self.cram.len() == 64
+            && self.vsram.len() == 64
+            && self.sat.len() == 0x200
+    }
+
+    /// Mot de VRAM (adresse en mots, repliée).
+    pub(crate) fn word(&self, address: usize) -> u16 {
+        self.vram[address & 0x7FFF]
+    }
+
+    /// Écriture masquée d'un mot de VRAM (`vram_w`).
+    pub(crate) fn vram_w(&mut self, address: u16, data: u16, mask: u16) {
+        let word = &mut self.vram[usize::from(address) & 0x7FFF];
+        *word = (*word & !mask) | (data & mask);
+    }
+
+    /// 0 ou 1 : 32 colonnes ; 2 ou 3 : 40 colonnes (`get_hres`).
+    pub(crate) fn hres(&self) -> u8 {
+        (self.regs[0x0C] >> 7) | ((self.regs[0x0C] & 1) << 1)
+    }
+
+    /// Les 64 couleurs de la CRAM en 0x00RRGGBB.
     pub fn colors(&self) -> [u32; 64] {
-        color::cram_to_colors(&self.cram)
+        color::colors(&self.cram)
     }
 }

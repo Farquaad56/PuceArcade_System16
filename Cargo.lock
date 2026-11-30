@@ -3378,6 +3378,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "s16-vdp315"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "s16-ym2151"
 version = "0.1.0"
 dependencies = [
