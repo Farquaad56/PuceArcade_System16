@@ -123,13 +123,15 @@ impl Hw {
     pub fn new(game: &mut Game) -> Self {
         match game.set.board {
             Board::System16A => Hw::A(Box::new(Hw16A::new(game))),
-            Board::System16B => Hw::B(Box::new(Hw16B::new(game))),
+            // T917 : System 18 utilise le matériel 16B en attendant s16-vdp315/s16-ym3438.
+            Board::System16B | Board::System18 => Hw::B(Box::new(Hw16B::new(game))),
         }
     }
 
     pub fn board(&self) -> Board {
         match self {
             Hw::A(_) => Board::System16A,
+            // T917 : System 18 est mappé sur B pour l'instant.
             Hw::B(_) => Board::System16B,
         }
     }
@@ -137,6 +139,7 @@ impl Hw {
     pub fn clock(&self) -> ClockSpec {
         match self {
             Hw::A(_) => CLOCK_16A,
+            // T917 : System 18 est mappé sur B pour l'instant.
             Hw::B(_) => CLOCK_16B,
         }
     }

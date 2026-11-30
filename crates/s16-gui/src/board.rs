@@ -90,7 +90,7 @@ pub fn board_info(set: &RomSet, dips: Dips) -> BoardInfo {
             },
         },
         audio: AudioInfo {
-            sample_rate: f64::from(s16_core::AUDIO_HZ),
+            sample_rate: f64::from(set.board.audio_hz()),
             channels: 1,
         },
         dip_banks: [("DSW1", dips.dsw1), ("DSW2", dips.dsw2)]

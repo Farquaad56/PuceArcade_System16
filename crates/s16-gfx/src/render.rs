@@ -114,7 +114,8 @@ impl Scene<'_> {
                 p,
                 self.ctl,
             ),
-            Board::System16B => {
+            // T917 : System 18 utilise le rendu 16B en attendant s16-vdp315.
+            Board::System16B | Board::System18 => {
                 let layer = Layer16B {
                     textram: &mem.textram,
                     tileram: &mem.tileram,
@@ -145,7 +146,8 @@ impl Scene<'_> {
         for p in [pass(0, false, 4), pass(1, false, 8)] {
             match self.board {
                 Board::System16A => draw_text(canvas, text, tiles, text16a, p),
-                Board::System16B => {
+                // T917 : System 18 utilise le rendu 16B en attendant s16-vdp315.
+                Board::System16B | Board::System18 => {
                     let decode = if self.rom.alt_tiles {
                         text16b_alt
                     } else {
@@ -162,7 +164,8 @@ impl Scene<'_> {
         let mut sprite_buf = vec![0xFFFFu16; WIDTH * HEIGHT];
         let draw = match self.board {
             Board::System16A => draw_sprites_16a,
-            Board::System16B => draw_sprites_16b,
+            // T917 : System 18 utilise le rendu 16B en attendant s16-vdp315.
+            Board::System16B | Board::System18 => draw_sprites_16b,
         };
         draw(
             &mut sprite_buf,

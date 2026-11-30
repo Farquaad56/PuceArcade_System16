@@ -9,6 +9,7 @@ pub enum CatalogSystem {
     S16A,
     S16B,
     S16C,
+    S18,
 }
 
 impl CatalogSystem {
@@ -17,6 +18,7 @@ impl CatalogSystem {
             CatalogSystem::S16A => "System 16A",
             CatalogSystem::S16B => "System 16B",
             CatalogSystem::S16C => "System 16C",
+            CatalogSystem::S18 => "System 18",
         }
     }
 }
@@ -84,7 +86,9 @@ mod tests {
             assert_eq!(g.parent, set.parent);
             let system = match set.board {
                 Board::System16A => CatalogSystem::S16A,
+                // T917 : System 18 est mappé sur S18 dans le catalogue.
                 Board::System16B => CatalogSystem::S16B,
+                Board::System18 => CatalogSystem::S18,
             };
             assert_eq!(g.system, system, "{name}");
         }
