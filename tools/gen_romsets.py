@@ -27,6 +27,7 @@ SETS = {
         ddux1 goldnaxe goldnaxe2 tturfu wrestwar tturf wb3
         shinobi3 shinobi4 altbeast2 altbeast4 aliensyn7 cencourt
         passshta passshtj passshtad passshtjd defense sdib sdibl dunkshot dunkshota dunkshoto""".split(),
+    "segas18.cpp": """shdancer shdancer1 shdancerj""".split(),
 }
 # init MAME -> (carte ROM, décodage de tuiles « alternatif »)
 INITS_16B = {
@@ -47,6 +48,10 @@ INITS_16B = {
     "init_shinobi3_5358": ("B5358", False),
     "init_shinobi4_5521": ("B5521", False),
     "init_wb3_5704": ("B5704", False),
+}
+# init MAME System 18 -> (carte ROM, décodage de tuiles « alternatif »)
+INITS_18 = {
+    "init_generic_shad": ("S18Shadow", False),
 }
 # init MAME -> i8751 que MAME simule au lieu de l'exécuter
 SIMULATIONS = {
@@ -147,7 +152,7 @@ def read_ref(file):
 
 def generate():
     out = ["// FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.",
-           "// Source : ref/mame-sega/segas16a.cpp et segas16b.cpp (MAME 0.287, BSD-3-Clause).",
+           "// Source : ref/mame-sega/segas16a.cpp, segas16b.cpp et segas18.cpp (MAME 0.287, BSD-3-Clause).",
            "use crate::romset::{",
            "    Controls, Fd1089Kind, Load, McuSim, Protection, Region, RomBoard, RomSet,",
            "};",
@@ -155,18 +160,26 @@ def generate():
            "pub static SETS: &[RomSet] = &["]
     for file, names in SETS.items():
         bodies, games = parse(read_ref(file))
+        is_a = file == "segas16a.cpp"
+        is_18 = file == "segas18.cpp"
         for name in names:
             game = games[name]
             sim = SIMULATIONS.get(game["init"])
             regions = parse_roms(name, bodies[name], "i8751" in game["machine"] and not sim)
-            is_a = file == "segas16a.cpp"
-            board = "System16A" if is_a else "System16B"
-            rom_board, alt = ("None", False) if is_a else INITS_16B[game["init"]]
+            if is_a:
+                board = "System16A"
+                rom_board, alt = ("None", False)
+            elif is_18:
+                board = "System18"
+                rom_board, alt = INITS_18[game["init"]]
+            else:
+                board = "System16B"
+                rom_board, alt = INITS_16B[game["init"]]
             mcu = any(r["name"] == "upd7751" for r in regions) and "no7751" not in game["machine"]
             protection = next((rust for mame, rust in PROTECTIONS if mame in game["machine"]), "None")
             if sim:
                 protection = f"I8751Sim(McuSim::{sim})"
-            par = f'Some("{game["parent"]}")' if game["parent"] else "None"
+            par = f'Some("{game["parent"]}"){"" if game["parent"] else ""}' if game["parent"] else "None"
             vertical = game["rot"] == "ROT270"
             out += ["    RomSet {", f'        name: "{name}",', f"        parent: {par},", f'        title: "{game["title"]}",',
                     f"        board: Board::{board},", f"        rom_board: RomBoard::{rom_board},",
@@ -185,7 +198,7 @@ def generate():
     out += ["];", ""]
     return "\n".join(out)
 
-CATALOG_FILES = (("segas16a.cpp", "S16A"), ("segas16b.cpp", "S16B"))
+CATALOG_FILES = (("segas16a.cpp", "S16A"), ("segas16b.cpp", "S16B"), ("segas18.cpp", "S18"))
 STR = r'"((?:[^"\\]|\\.)*)"'
 GAME_LINE = re.compile(r"^GAME\(\s*[\d?]+\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,[^\"]*" + STR + r"\s*,\s*" + STR, re.M)
 
@@ -277,9 +290,14 @@ def generate_dips():
         src = read_ref(file)
         _, games = parse(src)
         build = parse_ports(src, macros)
+        is_18 = file == "segas18.cpp"
         for name in names:
             ports = build(games[name]["ports"])
-            banks = [sorted(ports.get(p, []), key=lambda w: w["mask"]) for p in ("DSW1", "DSW2")]
+            if is_18:
+                # System 18 : banque 1 = COINAGE, banque 2 = DSW (pas DSW1/DSW2)
+                banks = [sorted(ports.get(p, []), key=lambda w: w["mask"]) for p in ("COINAGE", "DSW")]
+            else:
+                banks = [sorted(ports.get(p, []), key=lambda w: w["mask"]) for p in ("DSW1", "DSW2")]
             if not banks[0]:
                 sys.exit(f"{name} : DSW1 vide")
             out += ["    GameDips {", f'        name: "{name}",',

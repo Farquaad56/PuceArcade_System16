@@ -2372,4 +2372,52 @@ pub static GAME_DIPS: &[GameDips] = &[
             DipSwitch { name: "CPU Starts With +6 Pts.", mask: 0x40, options: &[(0x40, "Off"), (0x00, "On")] },
         ],
     },
+    GameDips {
+        name: "shdancer",
+        default1: 0xFF,
+        default2: 0xFD,
+        dsw1: &[
+            DipSwitch { name: "Coin A", mask: 0x0F, options: &[(0x07, "4 Coins/1 Credit"), (0x08, "3 Coins/1 Credit"), (0x09, "2 Coins/1 Credit"), (0x05, "2 Coins/1 Credit, 5/3, 6/4"), (0x04, "2 Coins/1 Credit, 4/3"), (0x0F, "1 Coin/1 Credit"), (0x03, "1 Coin/1 Credit, 5/6"), (0x02, "1 Coin/1 Credit, 4/5"), (0x01, "1 Coin/1 Credit, 2/3"), (0x06, "2 Coins/3 Credits"), (0x0E, "1 Coin/2 Credits"), (0x0D, "1 Coin/3 Credits"), (0x0C, "1 Coin/4 Credits"), (0x0B, "1 Coin/5 Credits"), (0x0A, "1 Coin/6 Credits"), (0x00, "Free Play (if Coin B too) or 1/1")] },
+            DipSwitch { name: "Coin B", mask: 0xF0, options: &[(0x70, "4 Coins/1 Credit"), (0x80, "3 Coins/1 Credit"), (0x90, "2 Coins/1 Credit"), (0x50, "2 Coins/1 Credit, 5/3, 6/4"), (0x40, "2 Coins/1 Credit, 4/3"), (0xF0, "1 Coin/1 Credit"), (0x30, "1 Coin/1 Credit, 5/6"), (0x20, "1 Coin/1 Credit, 4/5"), (0x10, "1 Coin/1 Credit, 2/3"), (0x60, "2 Coins/3 Credits"), (0xE0, "1 Coin/2 Credits"), (0xD0, "1 Coin/3 Credits"), (0xC0, "1 Coin/4 Credits"), (0xB0, "1 Coin/5 Credits"), (0xA0, "1 Coin/6 Credits"), (0x00, "Free Play (if Coin A too) or 1/1")] },
+        ],
+        dsw2: &[
+            DipSwitch { name: "2 Credits to Start", mask: 0x01, options: &[(0x01, "Off"), (0x00, "On")] },
+            DipSwitch { name: "Demo Sounds", mask: 0x02, options: &[(0x02, "Off"), (0x00, "On")] },
+            DipSwitch { name: "Lives", mask: 0x0C, options: &[(0x00, "2"), (0x0C, "3"), (0x08, "4"), (0x04, "5")] },
+            DipSwitch { name: "Difficulty", mask: 0x30, options: &[(0x20, "Easy"), (0x30, "Normal"), (0x10, "Hard"), (0x00, "Hardest")] },
+            DipSwitch { name: "Time Adjust", mask: 0xC0, options: &[(0x00, "2.20"), (0x40, "2.40"), (0xC0, "3.00"), (0x80, "3.30")] },
+        ],
+    },
+    GameDips {
+        name: "shdancer1",
+        default1: 0xFF,
+        default2: 0xFD,
+        dsw1: &[
+            DipSwitch { name: "Coin A", mask: 0x0F, options: &[(0x07, "4 Coins/1 Credit"), (0x08, "3 Coins/1 Credit"), (0x09, "2 Coins/1 Credit"), (0x05, "2 Coins/1 Credit, 5/3, 6/4"), (0x04, "2 Coins/1 Credit, 4/3"), (0x0F, "1 Coin/1 Credit"), (0x03, "1 Coin/1 Credit, 5/6"), (0x02, "1 Coin/1 Credit, 4/5"), (0x01, "1 Coin/1 Credit, 2/3"), (0x06, "2 Coins/3 Credits"), (0x0E, "1 Coin/2 Credits"), (0x0D, "1 Coin/3 Credits"), (0x0C, "1 Coin/4 Credits"), (0x0B, "1 Coin/5 Credits"), (0x0A, "1 Coin/6 Credits"), (0x00, "Free Play (if Coin B too) or 1/1")] },
+            DipSwitch { name: "Coin B", mask: 0xF0, options: &[(0x70, "4 Coins/1 Credit"), (0x80, "3 Coins/1 Credit"), (0x90, "2 Coins/1 Credit"), (0x50, "2 Coins/1 Credit, 5/3, 6/4"), (0x40, "2 Coins/1 Credit, 4/3"), (0xF0, "1 Coin/1 Credit"), (0x30, "1 Coin/1 Credit, 5/6"), (0x20, "1 Coin/1 Credit, 4/5"), (0x10, "1 Coin/1 Credit, 2/3"), (0x60, "2 Coins/3 Credits"), (0xE0, "1 Coin/2 Credits"), (0xD0, "1 Coin/3 Credits"), (0xC0, "1 Coin/4 Credits"), (0xB0, "1 Coin/5 Credits"), (0xA0, "1 Coin/6 Credits"), (0x00, "Free Play (if Coin A too) or 1/1")] },
+        ],
+        dsw2: &[
+            DipSwitch { name: "2 Credits to Start", mask: 0x01, options: &[(0x01, "Off"), (0x00, "On")] },
+            DipSwitch { name: "Demo Sounds", mask: 0x02, options: &[(0x02, "Off"), (0x00, "On")] },
+            DipSwitch { name: "Lives", mask: 0x0C, options: &[(0x00, "2"), (0x0C, "3"), (0x08, "4"), (0x04, "5")] },
+            DipSwitch { name: "Difficulty", mask: 0x30, options: &[(0x20, "Easy"), (0x30, "Normal"), (0x10, "Hard"), (0x00, "Hardest")] },
+            DipSwitch { name: "Time Adjust", mask: 0xC0, options: &[(0x00, "2.20"), (0x40, "2.40"), (0xC0, "3.00"), (0x80, "3.30")] },
+        ],
+    },
+    GameDips {
+        name: "shdancerj",
+        default1: 0xFF,
+        default2: 0xFD,
+        dsw1: &[
+            DipSwitch { name: "Coin A", mask: 0x0F, options: &[(0x07, "4 Coins/1 Credit"), (0x08, "3 Coins/1 Credit"), (0x09, "2 Coins/1 Credit"), (0x05, "2 Coins/1 Credit, 5/3, 6/4"), (0x04, "2 Coins/1 Credit, 4/3"), (0x0F, "1 Coin/1 Credit"), (0x03, "1 Coin/1 Credit, 5/6"), (0x02, "1 Coin/1 Credit, 4/5"), (0x01, "1 Coin/1 Credit, 2/3"), (0x06, "2 Coins/3 Credits"), (0x0E, "1 Coin/2 Credits"), (0x0D, "1 Coin/3 Credits"), (0x0C, "1 Coin/4 Credits"), (0x0B, "1 Coin/5 Credits"), (0x0A, "1 Coin/6 Credits"), (0x00, "Free Play (if Coin B too) or 1/1")] },
+            DipSwitch { name: "Coin B", mask: 0xF0, options: &[(0x70, "4 Coins/1 Credit"), (0x80, "3 Coins/1 Credit"), (0x90, "2 Coins/1 Credit"), (0x50, "2 Coins/1 Credit, 5/3, 6/4"), (0x40, "2 Coins/1 Credit, 4/3"), (0xF0, "1 Coin/1 Credit"), (0x30, "1 Coin/1 Credit, 5/6"), (0x20, "1 Coin/1 Credit, 4/5"), (0x10, "1 Coin/1 Credit, 2/3"), (0x60, "2 Coins/3 Credits"), (0xE0, "1 Coin/2 Credits"), (0xD0, "1 Coin/3 Credits"), (0xC0, "1 Coin/4 Credits"), (0xB0, "1 Coin/5 Credits"), (0xA0, "1 Coin/6 Credits"), (0x00, "Free Play (if Coin A too) or 1/1")] },
+        ],
+        dsw2: &[
+            DipSwitch { name: "2 Credits to Start", mask: 0x01, options: &[(0x01, "Off"), (0x00, "On")] },
+            DipSwitch { name: "Demo Sounds", mask: 0x02, options: &[(0x02, "Off"), (0x00, "On")] },
+            DipSwitch { name: "Lives", mask: 0x0C, options: &[(0x00, "2"), (0x0C, "3"), (0x08, "4"), (0x04, "5")] },
+            DipSwitch { name: "Difficulty", mask: 0x30, options: &[(0x20, "Easy"), (0x30, "Normal"), (0x10, "Hard"), (0x00, "Hardest")] },
+            DipSwitch { name: "Time Adjust", mask: 0xC0, options: &[(0x00, "2.20"), (0x40, "2.40"), (0xC0, "3.00"), (0x80, "3.30")] },
+        ],
+    },
 ];

@@ -1,5 +1,5 @@
 // FICHIER GÉNÉRÉ par tools/gen_romsets.py — ne pas éditer.
-// Source : ref/mame-sega/segas16a.cpp et segas16b.cpp (MAME 0.287, BSD-3-Clause).
+// Source : ref/mame-sega/segas16a.cpp, segas16b.cpp et segas18.cpp (MAME 0.287, BSD-3-Clause).
 use crate::romset::{Controls, Fd1089Kind, Load, McuSim, Protection, Region, RomBoard, RomSet};
 use s16_common::Board;
 
@@ -9537,6 +9537,165 @@ pub static SETS: &[RomSet] = &[
                 size: 0x2000,
                 loads: &[
                     Load::Bytes { file: "317-0022.key", offset: 0x0, len: 0x2000, crc: 0x3F218333 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "shdancer",
+        parent: None,
+        title: "Shadow Dancer (World)",
+        board: Board::System18,
+        rom_board: RomBoard::S18Shadow,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::None,
+        controls: Controls::Standard,
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-12774b.a6", offset: 0x0, len: 0x40000, crc: 0x3D5B3FA9 },
+                    Load::Byte16 { file: "epr-12773b.a5", offset: 0x1, len: 0x40000, crc: 0x2596004E },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0xC0000,
+                loads: &[
+                    Load::Bytes { file: "mpr-12712.b1", offset: 0x0, len: 0x40000, crc: 0x9BDABE3D },
+                    Load::Bytes { file: "mpr-12713.b2", offset: 0x40000, len: 0x40000, crc: 0x852D2B1C },
+                    Load::Bytes { file: "mpr-12714.b3", offset: 0x80000, len: 0x40000, crc: 0x448226CE },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x200000,
+                loads: &[
+                    Load::Byte16 { file: "mpr-12719.b11", offset: 0x1, len: 0x40000, crc: 0xD6888534 },
+                    Load::Byte16 { file: "mpr-12726.a11", offset: 0x0, len: 0x40000, crc: 0xFF344945 },
+                    Load::Byte16 { file: "mpr-12718.b10", offset: 0x80001, len: 0x40000, crc: 0xBA2EFC0C },
+                    Load::Byte16 { file: "mpr-12725.a10", offset: 0x80000, len: 0x40000, crc: 0x268A0C17 },
+                    Load::Byte16 { file: "mpr-12717.b9", offset: 0x100001, len: 0x40000, crc: 0xC81CC4F8 },
+                    Load::Byte16 { file: "mpr-12724.a9", offset: 0x100000, len: 0x40000, crc: 0x0F4903DC },
+                    Load::Byte16 { file: "epr-12716.b8", offset: 0x180001, len: 0x40000, crc: 0xA870E629 },
+                    Load::Byte16 { file: "epr-12723.a8", offset: 0x180000, len: 0x40000, crc: 0xC606CF90 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x200000,
+                loads: &[
+                    Load::Bytes { file: "epr-12987.a4", offset: 0x0, len: 0x20000, crc: 0xD1C020CC },
+                    Load::Bytes { file: "mpr-12715.b4", offset: 0x80000, len: 0x40000, crc: 0x07051A52 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "shdancer1",
+        parent: Some("shdancer"),
+        title: "Shadow Dancer (US)",
+        board: Board::System18,
+        rom_board: RomBoard::S18Shadow,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::None,
+        controls: Controls::Standard,
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-12772b.a6", offset: 0x0, len: 0x40000, crc: 0x6868A4D4 },
+                    Load::Byte16 { file: "epr-12771b.a5", offset: 0x1, len: 0x40000, crc: 0x04E30C84 },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0xC0000,
+                loads: &[
+                    Load::Bytes { file: "mpr-12712.b1", offset: 0x0, len: 0x40000, crc: 0x9BDABE3D },
+                    Load::Bytes { file: "mpr-12713.b2", offset: 0x40000, len: 0x40000, crc: 0x852D2B1C },
+                    Load::Bytes { file: "mpr-12714.b3", offset: 0x80000, len: 0x40000, crc: 0x448226CE },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x200000,
+                loads: &[
+                    Load::Byte16 { file: "mpr-12719.b11", offset: 0x1, len: 0x40000, crc: 0xD6888534 },
+                    Load::Byte16 { file: "mpr-12726.a11", offset: 0x0, len: 0x40000, crc: 0xFF344945 },
+                    Load::Byte16 { file: "mpr-12718.b10", offset: 0x80001, len: 0x40000, crc: 0xBA2EFC0C },
+                    Load::Byte16 { file: "mpr-12725.a10", offset: 0x80000, len: 0x40000, crc: 0x268A0C17 },
+                    Load::Byte16 { file: "mpr-12717.b9", offset: 0x100001, len: 0x40000, crc: 0xC81CC4F8 },
+                    Load::Byte16 { file: "mpr-12724.a9", offset: 0x100000, len: 0x40000, crc: 0x0F4903DC },
+                    Load::Byte16 { file: "epr-12716.b8", offset: 0x180001, len: 0x40000, crc: 0xA870E629 },
+                    Load::Byte16 { file: "epr-12723.a8", offset: 0x180000, len: 0x40000, crc: 0xC606CF90 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x200000,
+                loads: &[
+                    Load::Bytes { file: "epr-12720.a4", offset: 0x0, len: 0x20000, crc: 0x7A0D8DE1 },
+                    Load::Bytes { file: "mpr-12715.b4", offset: 0x80000, len: 0x40000, crc: 0x07051A52 },
+                ],
+            },
+        ],
+    },
+    RomSet {
+        name: "shdancerj",
+        parent: Some("shdancer"),
+        title: "Shadow Dancer (Japan)",
+        board: Board::System18,
+        rom_board: RomBoard::S18Shadow,
+        has_upd7751: false,
+        alt_tiles: false,
+        vertical: false,
+        protection: Protection::None,
+        controls: Controls::Standard,
+        regions: &[
+            Region {
+                name: "maincpu",
+                size: 0x80000,
+                loads: &[
+                    Load::Byte16 { file: "epr-12722b.a6", offset: 0x0, len: 0x40000, crc: 0xC00552A2 },
+                    Load::Byte16 { file: "epr-12721b.a5", offset: 0x1, len: 0x40000, crc: 0x653D351A },
+                ],
+            },
+            Region {
+                name: "tiles",
+                size: 0xC0000,
+                loads: &[
+                    Load::Bytes { file: "mpr-12712.b1", offset: 0x0, len: 0x40000, crc: 0x9BDABE3D },
+                    Load::Bytes { file: "mpr-12713.b2", offset: 0x40000, len: 0x40000, crc: 0x852D2B1C },
+                    Load::Bytes { file: "mpr-12714.b3", offset: 0x80000, len: 0x40000, crc: 0x448226CE },
+                ],
+            },
+            Region {
+                name: "sprites",
+                size: 0x200000,
+                loads: &[
+                    Load::Byte16 { file: "mpr-12719.b11", offset: 0x1, len: 0x40000, crc: 0xD6888534 },
+                    Load::Byte16 { file: "mpr-12726.a11", offset: 0x0, len: 0x40000, crc: 0xFF344945 },
+                    Load::Byte16 { file: "mpr-12718.b10", offset: 0x80001, len: 0x40000, crc: 0xBA2EFC0C },
+                    Load::Byte16 { file: "mpr-12725.a10", offset: 0x80000, len: 0x40000, crc: 0x268A0C17 },
+                    Load::Byte16 { file: "mpr-12717.b9", offset: 0x100001, len: 0x40000, crc: 0xC81CC4F8 },
+                    Load::Byte16 { file: "mpr-12724.a9", offset: 0x100000, len: 0x40000, crc: 0x0F4903DC },
+                    Load::Byte16 { file: "epr-12716.b8", offset: 0x180001, len: 0x40000, crc: 0xA870E629 },
+                    Load::Byte16 { file: "epr-12723.a8", offset: 0x180000, len: 0x40000, crc: 0xC606CF90 },
+                ],
+            },
+            Region {
+                name: "soundcpu",
+                size: 0x200000,
+                loads: &[
+                    Load::Bytes { file: "epr-12720.a4", offset: 0x0, len: 0x20000, crc: 0x7A0D8DE1 },
+                    Load::Bytes { file: "mpr-12715.b4", offset: 0x80000, len: 0x40000, crc: 0x07051A52 },
                 ],
             },
         ],
