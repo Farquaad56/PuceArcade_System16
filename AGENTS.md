@@ -1,5 +1,7 @@
 # AGENTS.md — règles pour le LLM codeur (modèle local, contexte 135k)
 Projet : **PuceArcade System16**, émulateur Sega System 16A/16B en Rust. Priorité : **Shinobi** (16A d'abord, puis 16B).
+Cartes T900+ : **System 18**, jeu **Shadow Dancer** ; lire seulement les parties de `docs/spec/06-system18.md` citées par la carte.
+Les oracles `tests-data/vdp/` et `tests-data/ym3438/` ne se régénèrent pas.
 Hôte : Windows / PowerShell. Profil Hermes : `rust-dev`. Aucune ROM dans le dépôt.
 
 ## Principe : Claude a réfléchi, tu appliques
@@ -11,6 +13,12 @@ Architecture, algorithmes, constantes, valeurs de test et commandes d'acceptatio
 3. Test ciblé, puis `powershell scripts/gate.ps1`.
 4. Cocher, commit `Txxx.n: message`.
 5. Fin de carte : STATE.md (fait / piège / suite), `tasks/board.json` -> `done`.
+
+## Branches (projet commun : System 16 doit rester intact)
+- Travailler UNIQUEMENT sur la branche `system18`. Avant le premier commit : `git branch --show-current` doit répondre `system18` ; sinon carte `blocked`.
+- Interdit : `git push`, `git merge`, `git rebase`, `git reset --hard`, `git switch` / `git checkout` vers une autre branche, toucher à `main` ou aux tags.
+- `git add` : seulement les fichiers de la carte (jamais de ROM, capture ou sauvegarde).
+- Les jeux System 16A/16B déjà pris en charge ne doivent pas régresser : aucun test existant modifié ou désactivé.
 
 ## Budget de contexte (135k)
 - Une carte = une session neuve. L'en-tête donne le budget estimé. Cible ≤ 60k. À 90k : finir la sous-tâche, écrire STATE.md, s'arrêter.

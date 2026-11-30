@@ -10,6 +10,8 @@ foreach ($t in $cards) {
   if ($t.status -eq "done") { continue }
   $a = @("kanban","create",$t.title,"--body-file","$Root\$($t.file)","--idempotency-key","pucearcade-system16-$($t.id)","--workspace","dir:$Root","--tenant",$BoardSlug,"--assignee",$Assignee,"--json")
   foreach ($d in $t.deps) { if ($ids.ContainsKey($d)) { $a += @("--parent",$ids[$d]) } }
+  # carte sans parente importee : creee bloquee, l'utilisateur la debloque pour lancer la chaine
+  if (-not ($a -contains "--parent")) { $a += @("--initial-status","blocked") }
   $raw = & hermes @a
   try { $out = $raw | ConvertFrom-Json } catch { Write-Host "ERREUR $($t.id) : $raw"; exit 1 }
   $id = if ($out.task_id) { $out.task_id } else { $out.id }
