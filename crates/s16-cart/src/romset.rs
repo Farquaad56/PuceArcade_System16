@@ -58,6 +58,8 @@ pub enum Protection {
     None,
     Fd1089(Fd1089Kind),
     Fd1094,
+    /// 68000 en clair, Z80 son chiffré NEC MC-8123.
+    Mc8123,
     /// 68000 en clair, microcontrôleur i8751 sur la carte.
     I8751,
     /// i8751 remplacé par une simulation, comme dans MAME.

@@ -10,6 +10,7 @@ use s16_bus::soundboard::SoundBoard;
 use s16_bus::special_io::SpecialIo;
 use s16_cart::game::Game;
 use s16_cart::romset::McuSim;
+use s16_cart::romset::Protection;
 use s16_cart::romset::RomBoard;
 use s16_common::clock::{CLOCK_16B, LATCH_LINE_16B};
 use s16_common::Tick;
@@ -57,7 +58,10 @@ impl Hw16B {
         bus.dips = game.dips;
         bus.cipher = Cipher::for_game(game);
         bus.special = SpecialIo::new(game.set.controls);
-        let sound = Sound16B::new(std::mem::take(&mut game.soundcpu), rom_board);
+        let mut sound = Sound16B::new(std::mem::take(&mut game.soundcpu), rom_board);
+        if game.set.protection == Protection::Mc8123 {
+            sound.use_mc8123(&std::mem::take(&mut game.key));
+        }
         Self {
             sim: mcu_sim_of(game),
             bus,

@@ -24,7 +24,7 @@ pub struct Game {
     pub upd7751: Vec<u8>,
     /// Données uPD7751.
     pub upd7751data: Vec<u8>,
-    /// Clé du 68000 chiffré (vide si le jeu n'en a pas).
+    /// Clé du processeur chiffré, 68000 ou Z80 son (vide si le jeu n'en a pas).
     pub key: Vec<u8>,
     /// Programme du microcontrôleur i8751 (vide si la carte n'en a pas).
     pub mcu: Vec<u8>,
@@ -179,6 +179,12 @@ pub fn supported_games() -> &'static [&'static str] {
         "quartet",
         "quarteta",
         "quartet2",
+        "shinobi3",
+        "shinobi4",
+        "altbeast2",
+        "altbeast4",
+        "aliensyn7",
+        "cencourt",
     ]
 }
 
@@ -238,7 +244,7 @@ pub fn load_game(cfg: &Config, name: &str) -> Result<Game, CartError> {
 
     let key = match set.protection {
         Protection::None | Protection::I8751 | Protection::I8751Sim(_) => Vec::new(),
-        Protection::Fd1089(_) | Protection::Fd1094 => {
+        Protection::Fd1089(_) | Protection::Fd1094 | Protection::Mc8123 => {
             let region = set
                 .region("key")
                 .ok_or_else(|| CartError::Config(format!("{name}: région key manquante")))?;

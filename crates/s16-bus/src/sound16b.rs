@@ -10,6 +10,7 @@ use s16_ym2151::clocked::ClockedYm2151;
 use serde::{Deserialize, Serialize};
 
 use crate::map16b::RomBoard16B;
+use crate::mc8123;
 use crate::soundboard::SoundIo;
 
 /// Début des banques dans la région du Z80.
@@ -32,6 +33,8 @@ pub struct Sound16BState {
 
 pub struct Sound16B {
     pub rom: Vec<u8>,
+    /// Z80 MC-8123 : instructions en clair de la ROM fixe (vide sinon).
+    opcodes: Vec<u8>,
     pub rom_board: RomBoard16B,
     pub ram: [u8; 0x800],
     pub ym: ClockedYm2151,
@@ -76,6 +79,7 @@ impl Sound16B {
     pub fn new(rom: Vec<u8>, rom_board: RomBoard16B) -> Self {
         Self {
             rom,
+            opcodes: Vec::new(),
             rom_board,
             ram: [0; 0x800],
             ym: ClockedYm2151::new(),
@@ -90,9 +94,16 @@ impl Sound16B {
         }
     }
 
+    /// Z80 MC-8123 : déchiffre la ROM fixe avec sa clé.
+    pub fn use_mc8123(&mut self, key: &[u8]) {
+        self.opcodes = mc8123::decode(&mut self.rom, key);
+    }
+
     /// RESET de la carte.
     pub fn reset(&mut self) {
+        let opcodes = std::mem::take(&mut self.opcodes);
         *self = Self::new(std::mem::take(&mut self.rom), self.rom_board);
+        self.opcodes = opcodes;
     }
 
     fn advance_upd(&mut self, now: Tick) {
@@ -206,6 +217,13 @@ impl SoundIo for Sound16B {
         }
     }
 
+    fn opcode_read(&mut self, addr: u16) -> u8 {
+        match self.opcodes.get(usize::from(addr)) {
+            Some(&byte) => byte,
+            None => self.mem_read(addr),
+        }
+    }
+
     fn mem_write(&mut self, addr: u16, val: u8) {
         if addr >= 0xF800 {
             self.ram[usize::from(addr - 0xF800)] = val;
@@ -269,6 +287,25 @@ mod tests {
         // plusieurs bits à 0 : la ROM de plus haut rang gagne
         assert_eq!(bank_offset(RomBoard16B::B5358, 0xC0), 0x3_0000);
         assert_eq!(bank_offset(RomBoard16B::B5358, 0xFF), 0xC000);
+    }
+
+    #[test]
+    fn mc8123_gives_two_views_of_the_fixed_rom() {
+        use crate::mc8123::decrypt;
+        let mut s = sound(RomBoard16B::B5358);
+        let key: Vec<u8> = (0..0x2000usize).map(|i| (i * 37) as u8).collect();
+        let clear = s.rom[0x4100];
+        s.ram[0] = 0x5A;
+        s.use_mc8123(&key);
+        for _ in 0..2 {
+            assert_eq!(s.mem_read(0x4100), decrypt(&key, 0x4100, clear, false));
+            assert_eq!(s.opcode_read(0x4100), decrypt(&key, 0x4100, clear, true));
+            // les banques et la RAM ne sont pas chiffrées
+            assert_eq!(s.opcode_read(0x8000), 4);
+            s.reset(); // le RESET garde la ROM déchiffrée
+            s.ram[0] = 0x5A;
+        }
+        assert_eq!(s.opcode_read(0xF800), 0x5A);
     }
 
     #[test]

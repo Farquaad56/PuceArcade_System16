@@ -25,6 +25,7 @@ SETS = {
         ryukyu ryukyua shinobi2 sonicbom tetris2 tetris1 wb34 wb33 wb32 wrestwar2 wrestwar1
         altbeast altbeastj altbeast6
         ddux1 goldnaxe goldnaxe2 tturfu wrestwar tturf wb3
+        shinobi3 shinobi4 altbeast2 altbeast4 aliensyn7 cencourt
         passshta passshtj passshtad passshtjd defense sdib sdibl dunkshot dunkshota dunkshoto""".split(),
 }
 # init MAME -> (carte ROM, décodage de tuiles « alternatif »)
@@ -40,6 +41,11 @@ INITS_16B = {
     "init_defense_5358_small": ("B5358Small", False),
     "init_dunkshot_5358_small": ("B5358Small", True),
     "init_tturf_5704": ("B5704", False),
+    "init_aliensyn7_5358_small": ("B5358Small", False),
+    "init_altbeas4_5521": ("B5521", False),
+    "init_cencourt_5358": ("B5358", False),
+    "init_shinobi3_5358": ("B5358", False),
+    "init_shinobi4_5521": ("B5521", False),
     "init_wb3_5704": ("B5704", False),
 }
 # init MAME -> i8751 que MAME simule au lieu de l'exécuter
@@ -47,20 +53,22 @@ SIMULATIONS = {
     "init_tturf_5704": "ToughTurf", "init_wb3_5704": "WonderBoy3",
     "init_dumpmtmt": "DumpMatsumoto",
 }
-REGION_ALIAS = {"gfx1": "tiles", "maincpu:key": "key"}
+REGION_ALIAS = {"gfx1": "tiles", "maincpu:key": "key", "soundcpu:key": "key"}
 # Régions inutilisées (PAL, échantillons de prototype ; MCU sauf pour un i8751 émulé).
 IGNORED_REGIONS = {"plds", "mcu", "samples"}
 NUM = lambda s: int(s.strip(), 0)
 
-# sous-chaîne du nom de machine MAME -> protection du 68000
+# sous-chaîne du nom de machine MAME -> protection (68000, ou Z80 son pour mc8123)
 PROTECTIONS = (("fd1089a", "Fd1089(Fd1089Kind::A)"), ("fd1089b", "Fd1089(Fd1089Kind::B)"),
-               ("fd1094", "Fd1094"), ("i8751", "I8751"))
+               ("fd1094", "Fd1094"), ("i8751", "I8751"),
+               ("mc8123", "Mc8123"))
 
 # init MAME -> panneau de commandes (les autres : Standard)
 # ports MAME -> panneau, quand l'init est commune
 PORT_CONTROLS = {"quartet": "Quartet"}
 CONTROLS = {
     "init_passsht16a": "PassingShot16A", "init_passshtj_5358": "PassingShotJ",
+    "init_cencourt_5358": "PassingShotJ",
     "init_sdi": "Sdi", "init_sdi_5358_small": "Sdi", "init_defense_5358_small": "Sdi",
     "init_dunkshot_5358_small": "DunkShot",
 }

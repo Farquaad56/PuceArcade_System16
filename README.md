@@ -4,10 +4,10 @@ CPU : [puce-m68k](https://github.com/Farquaad56/CPU-Motorola_68K_Crates_Rust), [
 frontal : [PuceArcade_JammaGui_Crates](https://github.com/Farquaad56/PuceArcade_JammaGui_Crates). Aucune ROM n'est fournie.
 ## Jeux
 La fenêtre « Jeux » liste les 184 jeux System 16 de MAME, étiquetés System 16A, 16B ou 16C, avec un filtre par système.
-**143 jeux jouables** (liste : `supported_games()` dans `crates/s16-cart/src/game.rs`) : ceux sans protection CPU ou
-protégés par un FD1089A/B, un FD1094 ou un microcontrôleur i8751, à commandes standard (plus Passing Shot 4 joueurs, SDI / Defense, Dunk Shot et Quartet), dont Shinobi, Golden Axe, Altered Beast, Alien Syndrome,
+**149 jeux jouables** (liste : `supported_games()` dans `crates/s16-cart/src/game.rs`) : ceux sans protection CPU ou
+protégés par un FD1089A/B, un FD1094, un microcontrôleur i8751 ou un Z80 son chiffré MC-8123, à commandes standard (plus Passing Shot 4 joueurs, SDI / Defense, Dunk Shot et Quartet), dont Shinobi, Golden Axe, Altered Beast, Alien Syndrome,
 Fantasy Zone, Tetris et Wonder Boy III (le suffixe `d` désigne une version déjà déchiffrée). Les autres sont affichés
-« non pris en charge » : protection MC-8123, autres commandes spéciales, cartes bootleg ou System 16C.
+« non pris en charge » : protection 315-5177, autres commandes spéciales, cartes bootleg ou System 16C.
 
 ### Commandes spéciales
 
@@ -15,7 +15,7 @@ Fantasy Zone, Tetris et Wonder Boy III (le suffixe `d` désigne une version déj
 |---|---|
 | SDI / Defense | directions : satellite ; boutons 3, 4, 5, 6 : viseur haut, bas, gauche, droite ; bouton 1 : tir |
 | Dunk Shot | directions : trackball du joueur ; boutons 1 et 2. Sur `dunkshota`, on rejoint avec le bouton 2 |
-| Passing Shot 4 joueurs | 4 manettes, boutons 1 à 4 |
+| Passing Shot 4 joueurs, Center Court | 4 manettes, boutons 1 à 4 |
 | Quartet (`quartet`, `quarteta`) | 4 manettes à 2 boutons ; chaque joueur entre avec sa propre pièce (1 à 4) |
 
 Tough Turf (`tturf`), Wonder Boy III (`wb3`) et Dump Matsumoto utilisent, comme dans MAME, une simulation

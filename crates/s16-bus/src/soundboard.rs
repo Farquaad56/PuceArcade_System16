@@ -8,6 +8,10 @@ use s16_common::clock::Tick;
 /// Implementations provide the actual sound board hardware (YM2151, etc.).
 pub trait SoundIo {
     fn mem_read(&mut self, addr: u16) -> u8;
+    /// Lecture d'une instruction (cycle M1), distincte des données sur un Z80 chiffré.
+    fn opcode_read(&mut self, addr: u16) -> u8 {
+        self.mem_read(addr)
+    }
     fn mem_write(&mut self, addr: u16, val: u8);
     fn io_read(&mut self, port: u16) -> u8;
     fn io_write(&mut self, port: u16, val: u8);
@@ -72,7 +76,9 @@ impl<I: SoundIo> SoundBoard<I> {
             let data = match self.read_data.take() {
                 Some(d) => d,
                 None => {
-                    let d = if mem_rd {
+                    let d = if last.is_fetch() {
+                        self.io.opcode_read(last.addr())
+                    } else if mem_rd {
                         self.io.mem_read(last.addr())
                     } else if io_rd {
                         self.io.io_read(last.addr() & 0xFF)
@@ -129,6 +135,9 @@ mod tests {
         last_io_port: Option<u16>,
         last_io_val: Option<u8>,
         int_active: bool,
+        /// Instructions distinctes des données (Z80 chiffré) ; vide sinon.
+        opcodes: Vec<u8>,
+        fetched: Vec<u16>,
     }
 
     impl TestIo {
@@ -138,6 +147,8 @@ mod tests {
                 last_io_port: None,
                 last_io_val: None,
                 int_active: false,
+                opcodes: Vec::new(),
+                fetched: Vec::new(),
             }
         }
     }
@@ -145,6 +156,14 @@ mod tests {
     impl SoundIo for TestIo {
         fn mem_read(&mut self, addr: u16) -> u8 {
             self.ram[usize::from(addr)]
+        }
+
+        fn opcode_read(&mut self, addr: u16) -> u8 {
+            if self.fetched.last() != Some(&addr) {
+                self.fetched.push(addr);
+            }
+            let from_opcodes = self.opcodes.get(usize::from(addr)).copied();
+            from_opcodes.unwrap_or_else(|| self.mem_read(addr))
         }
 
         fn mem_write(&mut self, addr: u16, val: u8) {
@@ -212,6 +231,38 @@ mod tests {
 
         assert_eq!(board.io.last_io_port, Some(0x40));
         assert_eq!(board.io.last_io_val, Some(0xAB));
+    }
+
+    /// Préfixes CB et DD CB : seuls les cycles M1 lisent les instructions ; opérandes,
+    /// déplacement et dernier octet de DD CB sont des lectures de données.
+    #[test]
+    fn only_m1_cycles_read_the_opcode_space() {
+        let mut board = SoundBoard::new(TestIo::new(), 1);
+        let mut cpu = Cpu::new();
+        cpu.reset();
+        // RLC A ; RLC (IX+0) ; LD A,0x5A ; LD (0xF800),A ; HALT
+        let program = [
+            0xCB, 0x07, 0xDD, 0xCB, 0, 6, 0x3E, 0x5A, 0x32, 0, 0xF8, 0x76,
+        ];
+        let mut opcodes = vec![0x76; program.len()];
+        for i in [0, 1, 2, 3, 6, 8, 11] {
+            opcodes[i] = program[i];
+        }
+        // côté données, les positions d'instructions contiennent HALT
+        for (i, &byte) in program.iter().enumerate() {
+            let data = if [0, 1, 2, 3, 6, 8, 11].contains(&i) {
+                0x76
+            } else {
+                byte
+            };
+            board.io.ram[i] = data;
+        }
+        board.io.opcodes = opcodes;
+        for _ in 0..200 {
+            board.tick(&mut cpu);
+        }
+        assert_eq!(board.io.ram[0xF800], 0x5A);
+        assert_eq!(board.io.fetched[..7], [0, 1, 2, 3, 6, 8, 11]);
     }
 
     #[test]

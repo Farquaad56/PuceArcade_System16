@@ -2,6 +2,13 @@
 ## Phase courante
 Projet terminé : les 58 cartes sont faites. Restent les vérifications listées dans docs/QUESTIONS.md.
 ## Fait
+- (protection MC-8123, Claude, 2026-11-30) 149 jeux jouables : shinobi3, shinobi4, altbeast2, altbeast4, aliensyn7,
+  cencourt. Seul le Z80 son est chiffré (32 Ko fixes) : s16-bus/mc8123.rs (port de ref/mame-sega/mc8123.cpp) ;
+  SoundIo::opcode_read sert les cycles M1 (puce-z80 non modifiée). Protection::Mc8123 ; clé dans la région « key ».
+  VÉRIFIÉ : empreintes sur toutes les combinaisons, égales à celles du C++ de MAME compilé ; les 32 Ko déchiffrés
+  des 5 jeux ayant un équivalent en clair se retrouvent tous dans sa ROM son ; fumée ; partie de 12 000 images
+  (images et volume sonore par seconde comme l'équivalent en clair ; cencourt, prototype, n'en a pas).
+  NON VÉRIFIÉ : écoute, cencourt à plusieurs en match, sauvegarde sur ces ROM, comparaison avec MAME en marche.
 - (les 12 autres jeux i8751, Claude, 2026-11-29) 143 jeux jouables. 16B vrai MCU : ddux1, goldnaxe, goldnaxe2, tturfu,
   wrestwar (aucun code nouveau). Simulés comme MAME (s16-core/mcu_sim.rs, Protection::I8751Sim) : tturf, wb3 (MCU
   jamais lu), dumpmtmt. 16A vrai MCU (s16-core/mcu16a.rs ; sauvegarde HwState::Mcu16A) : bodyslam, quartet, quarteta,
