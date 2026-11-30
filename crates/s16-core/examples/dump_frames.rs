@@ -32,10 +32,12 @@ fn main() {
 
     for frame in 1..=total_frames {
         let mut service = 0xFF;
-        if (900..910).contains(&frame) {
+        // S16_NO_COIN : mode d'attraction seul, comme les captures de référence MAME
+        let coin = env::var_os("S16_NO_COIN").is_none();
+        if coin && (900..910).contains(&frame) {
             service &= !0x01; // pièce 1
         }
-        if (960..970).contains(&frame) {
+        if coin && (960..970).contains(&frame) {
             service &= !0x10; // start 1
         }
         machine.set_inputs(s16_core::InputState {
